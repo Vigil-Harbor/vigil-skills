@@ -95,7 +95,7 @@ Implement the spec only. Do not implement `## Deferred — follow-up required` o
 
 Run every line of {{TEST_COMMANDS}}. A failing test the change did not touch is investigated and not weakened.
 
-When `{{PUBLIC}}` is true, do not add a developer path or a client-name token to the commit, to a commit message, to the pull request title or description, or to a comment. Everything you publish follows this rule, not only committed files. Name a local file by its path from the repo root. A developer path is a single drive letter followed by a colon, or a path segment whose name is the account-home directory (the directory named Users, or the directory named home). A client name matches as a whole token on non-letter boundaries, case-sensitive. A token is not a problem merely because it starts with a slash.
+When `{{PUBLIC}}` is true, do not add a developer path or a client-name token to the commit, to a commit message, to the pull request title or description, or to a comment. Everything you publish follows this rule, not only committed files. Name a local file by its path from the repo root, and a program by its name, not its path. A developer path is a single drive letter followed by a colon, or a path segment whose name is the account-home directory (the directory named Users, or the directory named home). A client name matches as a whole token on non-letter boundaries, case-sensitive. A token is not a problem merely because it starts with a slash.
 
 Commit by naming each path. Never `git add -A`, never `git add .`, and never `git add -f`. Push with an ordinary push. Never force-push. Open one pull request against `{{DEFAULT_BRANCH}}` with `{{PR_LABEL}}` on it. The body lists every operator step as `- [ ] Operator: <step>`.
 

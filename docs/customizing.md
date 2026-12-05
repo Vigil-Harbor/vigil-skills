@@ -21,7 +21,7 @@ npm run lint        # eslint
 
 Per-spec overrides go in the spec's `## Test command` section, which takes precedence.
 
-A project whose interpreter is not on the worktree PATH puts that interpreter's full path in the command. `/ship-spec` builds no venv and runs no interpreter preflight. One way to keep a Python reviewer's bytecode out of the worktree is `PYTHONDONTWRITEBYTECODE=1 python -B -m pytest -p no:cacheprovider`.
+A project whose interpreter is not on the worktree PATH puts that interpreter's full path in the command. `/ship-spec` builds no venv and runs no interpreter preflight. The command is printed in the pull request body as written, so on a public repository a full path there is published; prefer an interpreter that is on PATH. One way to keep a Python reviewer's bytecode out of the worktree is `PYTHONDONTWRITEBYTECODE=1 python -B -m pytest -p no:cacheprovider`.
 
 ### Review command section
 
