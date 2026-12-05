@@ -26,7 +26,7 @@ Comments, oldest first:
 
 Read the ticket and its comments. Read the diff against `{{DEFAULT_BRANCH}}`. Read the spec. Check the spec against the ticket, then the code against the spec. An `## Assumed` list is checked for "the code does what the line says". Do not grade the choice.
 
-When `{{PUBLIC}}` is true, read the committed additions yourself. A developer path is a single drive letter followed by a colon, or a path segment whose name is the account-home directory (the directory named Users, or the directory named home). A `{{CLIENT_NAMES}}` entry as a whole token on non-letter boundaries, case-sensitive, is a blocking finding. A token is not blocking merely because it starts with a slash. Each developer path or client-name match is P1.
+When `{{PUBLIC}}` is true, read the committed additions, the commit messages, and the pull request title and description yourself. A developer path is a single drive letter followed by a colon, or a path segment whose name is the account-home directory (the directory named Users, or the directory named home). A `{{CLIENT_NAMES}}` entry as a whole token on non-letter boundaries, case-sensitive, is a blocking finding. A token is not blocking merely because it starts with a slash. Each developer path or client-name match is P1.
 
 ## Severity
 

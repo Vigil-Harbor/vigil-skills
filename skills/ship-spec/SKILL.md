@@ -94,7 +94,7 @@ In Phase 4, before `git commit`, place only a file this invocation wrote:
 - `not-ignored`: `git add <path>` in the worktree.
 - `ignored`: do not `git add` it, and do not `git add -f`. Copy to `<dest>`, which is `<primary>/docs/specs/TODO/<file>`. First, `git -C <primary> ls-files --error-unmatch -- <dest>`, stderr discarded, captured the same way. Exit 0 (tracked): print both paths and stop before the commit. Exit 1: create parents if needed, write a temp file in that directory, and replace the destination even when an older untracked file is there. A failed replace stops and leaves the previous bytes. Any other exit, or a failed copy: print the paths and stop. Leave the worktree copy.
 
-The suffix, once, is ` (kept locally at <primary>/docs/specs/TODO/<file>; not in this commit)`. Append it only when this invocation wrote that file and the held result is `ignored`.
+The suffix, once, is ` (kept locally at docs/specs/TODO/<file>; not in this commit)`. Append it only when this invocation wrote that file and the held result is `ignored`.
 
 ## Phase 1 — Worktree
 
