@@ -190,7 +190,7 @@ Do this in order. The new tick never reads the old prompt files.
 1. Install the skill.
 2. Write the repo file.
 3. Confirm `git check-ignore -q --no-index -- <repo>/.claude` exits 0. A repo may track a few files under an ignored `.claude/`; the check asks the ignore rules, not the index.
-4. Read the tick procedure against the repo's live tracker state before you create the schedule: which tickets sit in the claim and review states, which of them carry the intake label, and which open pull requests carry `pr_label`. Tickets without the intake label are not the loop's and stay untouched.
+4. Read the tick procedure against the repo's live tracker state before you create the schedule: which tickets sit in the claim and review states, which of them carry the intake label or the needs-operator label, and which open pull requests carry `pr_label`. Tickets that carry neither label are not the loop's and stay untouched.
 5. Disable the old schedule.
 6. Wait until no thread whose title is the old loop's title is running or waiting.
 7. Remove a leftover `lifecycle-loop.lock` directory only while that schedule is stopped.
