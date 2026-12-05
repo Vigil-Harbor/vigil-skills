@@ -135,8 +135,6 @@ One line in your own words holds the chain or names a different executor for tha
 
 ## Lifecycle loop
 
-<!-- Regression for VHS-116: repo file, machine file, cutover, and a missing project entry. -->
-
 `/lifecycle-loop` is the scheduled tick. The installed skill files are the same on every repo and every machine. What differs is the gitignored repo file, the gitignored machine file, and that prefix's entry in the installed `states.json`. Builder and gate come from `executors` in that file, not from the repo file. State ids stay in `states.json`. The tick reads the installed copy, `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json`, not a copy in the target repo.
 
 Run one schedule per repo, on one machine. Two checkouts of the same repo do not share a lock. The tick never deletes a lock it did not acquire in that invocation.
@@ -179,7 +177,7 @@ Required keys: `tracker_prefix`, `github_repo`, `intake_label`, `needs_operator_
 }
 ```
 
-The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, comments, labels, sets a commit status, and merges. Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
+The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, opens a pull request, comments, labels, sets a commit status, and merges. Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
 
 The pause file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-usage-pause`, one per machine. Every repo on that machine reads it. A body that is one integer unix time in the future rests the build lane. A time in the past leaves the lane open. The tick never deletes the file and never disables a schedule because of it. Grooming and gating do not read it.
 

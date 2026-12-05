@@ -38,8 +38,6 @@ Six skills form the spec lifecycle; the third is optional. The interview stage i
 
 **Executors.** `executors` in `skills/ship-spec/states.json` names a builder and a gate (`docs/customizing.md`). With a builder set, a stage that ends clean starts the next one with `--unattended`, `/ship-spec` hands the implementation to the builder and the review to the gate, and the session that reviewed the spec never implements it. Removing the key restores the stage-by-stage stops. Every stop ends on one `Next:` line.
 
-<!-- Regression for VHS-116: the scheduled tick follows the six stages above and does not renumber them. -->
-
 **Lifecycle loop.** `/lifecycle-loop` is the scheduled tick that takes labelled tickets to gated pull requests and moves the tracker ticket after a merge. The per-repo file and the per-machine file are in `docs/customizing.md`. The skill names capabilities and does not name host tools.
 
 ### Parallel review agents

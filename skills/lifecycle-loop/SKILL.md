@@ -12,8 +12,6 @@ requires:
 
 # /lifecycle-loop
 
-<!-- Regression for VHS-116: one scheduled tick, capabilities only, no host tool names. -->
-
 A tick is one invocation in the target repo's primary checkout. It launches at most one of builder, gate, or groomer, then ends. A label change, a comment, and a state move are not that launch. The operator queue is a separate invocation, not a tick launch.
 
 The same installed files run everywhere. The tick reads the gitignored repo file and the gitignored machine file. It names capabilities. When a mapping is missing it logs that and does not invent a tool name.
@@ -58,7 +56,7 @@ The machine file says how this host performs each of these. A mapping is present
 - List threads, read a thread, launch a thread, send a message that resumes an existing thread, interrupt a thread, read the pending-request count.
 - Set a schedule interval, run a schedule now, list schedules.
 - Tracker: list, retrieve, comment, state update, label update.
-- Pull-request host: list, view, comment, label, commit status, merge.
+- Pull-request host: list, view, open, comment, label, commit status, merge.
 
 A missing machine file: log `machine file missing`, launch nothing, write nothing in the tracker, set the resting interval, release the lock if this tick holds it, and do not write or delete the waiting file.
 
@@ -108,7 +106,7 @@ A boolean is not an integer. A number with a fractional part is not an integer. 
 
 ## States and the fixed core
 
-Look up `ready_states`, `claim_state`, `review_state`, and `post_merge_state` by name in the prefix entry's `states` object. For `executors.build` and `executors.gate`, use the prefix entry's value when it is a non-empty string, otherwise the top-level value. The family is the first whitespace-delimited token.
+Look up `ready_states`, `claim_state`, `review_state`, and `post_merge_state` by name in the prefix entry's `states` object. For `executors.build` and `executors.gate`, use the prefix entry's value when the prefix entry has that key, otherwise the top-level value. A value that is not a non-empty string is missing; a project value that is present but empty does not fall back to the top-level value. The family is the first whitespace-delimited token.
 
 A prefix that is not a key, a value with no `states` object, or a configured name other than `post_merge_state` that is not in that object: log the missing prefix or the missing state name, launch nothing, write nothing in the tracker, and `stop`. A missing `post_merge_state` name is not this failure. A merged pull request with an unchecked line then moves to Done.
 
@@ -149,7 +147,7 @@ A missing helper script logs `script missing` and takes the missing-machine-file
 
 ## Tracker reads
 
-One tick reads the ready list (tickets in `ready_states`), the claimed list (tickets in `claim_state`), the ask list (tickets carrying `needs_operator_label`), and the one ticket it is about to touch, plus the pull-request list for `github_repo`. The groomer adds at most 10 retrieves. No tick iterates repos. No prompt accumulates the log.
+One tick reads the ready list (tickets in `ready_states`), the claimed list (tickets in `claim_state`), the review list (tickets in `review_state`), the ask list (tickets carrying `needs_operator_label`), and the one ticket it is about to touch, plus the pull-request list for `github_repo`. The groomer adds at most 10 retrieves. No tick iterates repos. No prompt accumulates the log.
 
 Ready count: tickets in a `ready_states` name that carry `intake_label` and do not carry `needs_operator_label`.
 
@@ -168,11 +166,11 @@ Do these in order.
 3. Claim the lock. `held` is `stop-quiet` with the log clause `overlap: lock held`.
 4. Read the machine file. A missing file, or a capability this tick needs with no mapping, takes the missing-file stop in **Files**.
 5. Read `states.json` for the prefix and the configured state names. Failure logs the missing prefix or name and is `stop`. A missing `post_merge_state` name is not this failure.
-6. Move each merged ticket, before any launch and before a stop for a running thread. The pull request carries `pr_label`, belongs to the ticket by the id test, and the ticket is in `review_state` or `claim_state`. If the body has an unchecked line `- [ ]`, move the ticket to `post_merge_state` when that name is in the project's `states` object, otherwise to Done. If the body has no such line, move the ticket to Done. Comment once, `lifecycle-loop: moved to <state name>`. Keep `pr_label`. Do not touch a worktree, a branch, or the wiki. Do not start `/spec-land` or `/spec-close`. Carry on.
+6. Move each merged ticket, before any launch and before a stop for a running thread. Start from the tickets in `review_state` and `claim_state`, and for each look up a merged pull request that belongs to it; do not page through every merged pull request. The pull request carries `pr_label`, belongs to the ticket by the id test, and the ticket is in `review_state` or `claim_state`. If the body has an unchecked line `- [ ]`, move the ticket to `post_merge_state` when that name is in the project's `states` object, otherwise to Done. If the body has no such line, move the ticket to Done. Comment once, `lifecycle-loop: moved to <state name>`. Keep `pr_label`. Do not touch a worktree, a branch, or the wiki. Do not start `/spec-land` or `/spec-close`. Carry on.
 7. Threads of this repo, as **Threads**. A thread that is actually working is `stop`. Stuck threads are interrupted, then the tick carries on.
 8. Reconcile before any gate launch. For each ticket in `claim_state` that has an open pull request carrying `pr_label` and belonging to it, move it to `review_state` and comment `lifecycle-loop: pull request open`.
 9. Open pull requests with `pr_label` and without `parked_label`, oldest first. A round is a comment whose first non-blank line starts with `lifecycle-loop gate r`. The count is the number of those comments. The gate status is the commit status on the current head for context `lifecycle-loop-gate`.
-   - No status and fewer than 3 rounds: launch the gate at round count + 1 and `stop`. When `executors.build` or `executors.gate` is missing, or the two families are the same, do not launch the gate. File one ask on that ticket, launch no gate for the rest of this tick, and carry on to step 10.
+   - No status and fewer than 3 rounds: launch the gate at round count + 1 and `stop`. When `executors.build` or `executors.gate` is missing, or the two families are the same, do not launch the gate. File one ask on that ticket unless it already carries `needs_operator_label`. This ask adds the labels and comments the block but leaves the ticket in `review_state`. Launch no gate for the rest of this tick, and carry on to step 10.
    - No status and already 3 rounds: add `parked_label` and comment `lifecycle-loop: the head has no gate after three rounds`.
    - A failure status parks only when that ticket's builder thread is not running, not waiting, and not queued: add `parked_label` and comment `lifecycle-loop: the builder did not push a fix`. If the builder thread is in one of those states, `stop` and do not park.
    - A success status with the parked label missing: add `parked_label`.
@@ -285,7 +283,7 @@ The builder opens the pull request with `pr_label` already on it. Step 8 is what
 
 ## Operator queue
 
-`/lifecycle-loop queue` reads this repo's file only. It does not read another repo's file, does not take the claim lock, and does not launch a builder, a gate, or a groomer. When this session is not already the queue thread, launch one thread on `queue_model` titled `lifecycle-loop <tracker_prefix> queue` with the filled `operator-queue.md` as its whole message, then stop. When this session is that thread, follow the prompt here and do not launch a second queue thread.
+`/lifecycle-loop queue` reads this repo's file only. It does not read another repo's file, does not take the claim lock, and does not launch a builder, a gate, or a groomer. When this session is not already the queue thread, list this repo's threads first. If a thread titled `lifecycle-loop <tracker_prefix> queue` exists, send the request to it with the resume capability and stop. Otherwise launch one thread on `queue_model` titled `lifecycle-loop <tracker_prefix> queue` with the filled `operator-queue.md` as its whole message, then stop. When this session is that thread, follow the prompt here and do not launch a second queue thread.
 
 A reply that merged, answered, held, or closed sets `schedule_id` back to 30 minutes and runs that schedule once, unless the operator has disabled it, in which case leave it off and say so.
 

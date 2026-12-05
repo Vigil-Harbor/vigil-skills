@@ -18,9 +18,8 @@ when the owner file matches this owner.
 from __future__ import annotations
 
 import os
+import re
 import sys
-
-# Regression for VHS-116: a later result line wins, fences included.
 
 _STOP = "UNATTENDED STOP:"
 _LOOP = "LOOP RESULT:"
@@ -85,23 +84,17 @@ def _classify_stopped(rest):
     if klass == "spec-red":
         return ("spec-cycle-stop", _why(body))
     if klass in ("denied", "blocked"):
-        if "environment:" in rest:
+        if re.search(r"(?<!\S)environment:", rest):
             return ("env-retry", _why(body))
         return ("ask", _why(body))
     return ("ask", _why(body) if body else rest)
 
 
 def _classify_loop(rest):
-    if rest.startswith("PR ") or rest == "PR":
-        url = rest[2:].strip() if rest.startswith("PR") else ""
-        if rest.startswith("PR "):
-            url = rest[3:].strip()
-        elif rest == "PR":
-            url = ""
-        if url:
-            return ("pr", url)
-        return ("ask", rest)
-    if rest.startswith("STOPPED"):
+    if rest == "PR" or rest.startswith("PR "):
+        url = rest[2:].strip()
+        return ("pr", url) if url else ("ask", rest)
+    if rest == "STOPPED" or rest.startswith("STOPPED "):
         return _classify_stopped(rest)
     return ("ask", rest)
 

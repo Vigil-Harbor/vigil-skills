@@ -27,7 +27,7 @@ SKILL_ROOT = REPO_ROOT / "skills" / "lifecycle-loop"
 MCP_SEQUENCE = "mcp__"
 DRIVE_SEQUENCES = ("C:\\", "D:/")
 HOME_SEQUENCES = ("/Users/", "/home/", "\\Users\\", "\\home\\")
-_DRIVE_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[/\\]")
+_DRIVE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:")
 _HOME_SEGMENT = re.compile(r"(?:[/\\])(?:Users|home)(?:[/\\])")
 _SEP = " \u00b7 "
 
@@ -131,6 +131,19 @@ class TestClassifyMessage(unittest.TestCase):
         )
         self.assertEqual(self.classify("LOOP RESULT: STOPPED fork \u2014 no recommendation\n")[0], "ask")
         self.assertEqual(self.classify("LOOP RESULT: STOPPED tests-red \u2014 a test failed\n")[0], "ask")
+        # The environment token must stand alone, and STOPPED must be its own word.
+        self.assertEqual(
+            self.classify("LOOP RESULT: STOPPED denied \u2014 nonenvironment: policy refusal\n")[0],
+            "ask",
+        )
+        self.assertEqual(self.classify("LOOP RESULT: STOPPEDusage-limit\n")[0], "ask")
+        self.assertEqual(self.classify("LOOP RESULT: PR\n")[0], "ask")
+        self.assertEqual(self.classify("LOOP RESULT: PR https://example.com/pull/1\n"),
+                         ("pr", "https://example.com/pull/1"))
+
+    def test_drive_marker_without_slash(self):
+        self.assertTrue(_DRIVE_PATH.search("E:private.txt"))
+        self.assertFalse(_DRIVE_PATH.search("${CLAUDE_CONFIG_DIR:-$HOME/.claude}"))
 
     def test_cli_classify(self):
         # Regression for VHS-116: classify-message prints kind, a tab, and the reason.
