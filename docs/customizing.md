@@ -133,6 +133,79 @@ The file in this repository ships with one fleet's default: `grok` builds and `c
 
 One line in your own words holds the chain or names a different executor for that run. It can follow the path in the invocation (`/spec-cycle docs/specs/TODO/PROJ-1.brief.md hold after the spec`) or arrive as a message while the run is going. Nothing is written to `states.json`.
 
+## Lifecycle loop
+
+<!-- Regression for VHS-116: repo file, machine file, cutover, and a missing project entry. -->
+
+`/lifecycle-loop` is the scheduled tick. The installed skill files are the same on every repo and every machine. What differs is the gitignored repo file, the gitignored machine file, and that prefix's entry in the installed `states.json`. Builder and gate come from `executors` in that file, not from the repo file. State ids stay in `states.json`. The tick reads the installed copy, `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json`, not a copy in the target repo.
+
+Run one schedule per repo, on one machine. Two checkouts of the same repo do not share a lock. The tick never deletes a lock it did not acquire in that invocation.
+
+### Local files
+
+`<repo>/.claude/lifecycle-loop.json` holds the dials. The checkout must ignore `.claude/` before the first tick (`git check-ignore` has to succeed). The tick does not edit `.gitignore`. There is no default for a missing key.
+
+Required keys: `tracker_prefix`, `github_repo`, `intake_label`, `needs_operator_label`, `groomed_label`, `pr_label`, `parked_label`, `pr_cap` (integer at least 1), `ask_cap` (integer at least 1), `public` (boolean), `operator_name` (non-empty string), `never_do` (list of strings, may be empty), `test_commands` (non-empty list of `{package, command}`), `default_branch`, `ready_states` (non-empty list of state names), `claim_state`, `review_state`, `post_merge_state`, `schedule_id`, `queue_model`. When `public` is true, `client_names` is required and is a list of strings, which may be empty. Optional: `merge_preconditions`, one shell command.
+
+`pr_cap` counts open pull requests, parked ones included. `queue_model` is the strong model the operator-queue thread is launched on. Nothing checks that model, or its family, at run time. `never_do` adds classes the groomer will not mark ready. It cannot remove the fixed core the skill names.
+
+`pr_cap` and `ask_cap` below are examples you replace. The acceptance repos use 3 for `pr_cap`, because that cap is 3. `ask_cap` 12 is an example only. The state names are examples you replace with names from your tracker. The prefix is `PROJ` and the repo is `example/example`.
+
+```json
+{
+  "tracker_prefix": "PROJ",
+  "github_repo": "example/example",
+  "intake_label": "loop-intake",
+  "needs_operator_label": "needs-operator",
+  "groomed_label": "groomed",
+  "pr_label": "loop-pr",
+  "parked_label": "parked",
+  "pr_cap": 3,
+  "ask_cap": 12,
+  "public": true,
+  "client_names": [],
+  "operator_name": "the operator",
+  "never_do": [],
+  "test_commands": [
+    {"package": "example", "command": "python -m unittest discover -s tests -p \"test_*.py\""}
+  ],
+  "default_branch": "main",
+  "ready_states": ["Todo"],
+  "claim_state": "In Progress",
+  "review_state": "In Review",
+  "post_merge_state": "Post-merge Checklists",
+  "schedule_id": "lifecycle-loop-proj",
+  "queue_model": "the strong model you choose for the second opinion"
+}
+```
+
+The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, comments, labels, sets a commit status, and merges. Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
+
+The pause file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-usage-pause`, one per machine. Every repo on that machine reads it. A body that is one integer unix time in the future rests the build lane. A time in the past leaves the lane open. The tick never deletes the file and never disables a schedule because of it. Grooming and gating do not read it.
+
+The waiting file is `<repo>/.claude/lifecycle-loop-waiting`. The skill writes it while a resting tick is at the pull-request cap or the ask cap, and removes it otherwise. The skill does not place a call because the file exists.
+
+### Cutover
+
+Do this in order. The new tick never reads the old prompt files.
+
+1. Install the skill.
+2. Write the repo file.
+3. Confirm `git check-ignore` ignores `<repo>/.claude`.
+4. Disable the old schedule.
+5. Wait until no thread whose title is the old loop's title is running or waiting.
+6. Remove a leftover `lifecycle-loop.lock` directory only while that schedule is stopped.
+7. Relabel each open pull request: add `pr_label`. Do this after the old schedule is disabled and before the new schedule is created. Until you add `pr_label`, the new tick does not see that pull request, so it does not gate it or move its ticket. Open pull requests keep the old label until you add `pr_label`.
+8. Create the new schedule.
+
+One schedule per repo. Creating the new schedule while the old one is still enabled double-ticks. Removing the lock while a schedule is running drops the claim mutex.
+
+### Missing project
+
+The tick stops, launching nothing and writing nothing in the tracker, when `tracker_prefix` is not a key in the installed `states.json`, when that value has no `states` object, or when a configured state name other than `post_merge_state` is not in that object. The log names the missing prefix or the missing state name. A missing `post_merge_state` is not this failure: a merged pull request that still has an unchecked line moves to Done.
+
+Add the entry from the tracker's state list before the first tick on that prefix. Do not invent a state id. The Plane section above is the same instruction: call the tracker's state-list capability and add the entry. This repository does not ship a new project entry for you.
+
 ## Default branch
 
 `/ship-spec` discovers your default branch via `git symbolic-ref refs/remotes/origin/HEAD` (with a `git remote show origin` fallback). Works for `main`, `master`, `trunk`, etc. — no hardcoding required.
