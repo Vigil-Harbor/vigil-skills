@@ -40,6 +40,7 @@
       "Spec Authoring": "2b2bb01d-8eb8-4a46-acd2-a8cd28a4c5f3",
       "Spec Review": "1c0c0587-02bf-48a3-9c01-98bd83894542",
       "PR Review": "2f177294-83d8-4c9a-b74d-03bbc6826593",
+      "Post-merge Checklists": "aec5c578-ed8f-424c-9b61-b6970ac15f0e",
       "Done": "2f72aa3c-f999-4bf0-84aa-9b4f322a7e74",
       "Cancelled": "1323fe07-3abf-405a-a969-20a4561e4244"
     },
@@ -51,6 +52,7 @@
       "Spec Authoring": "started",
       "Spec Review": "started",
       "PR Review": "started",
+      "Post-merge Checklists": "started",
       "Done": "completed",
       "Cancelled": "cancelled"
     }

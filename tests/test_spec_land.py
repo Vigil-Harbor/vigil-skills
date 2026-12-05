@@ -299,6 +299,28 @@ class TestCltPostMergeChecklists(unittest.TestCase):
             self.assertIn(key, clt["state_groups"])
 
 
+# Regression for VHS-104: DYN Post-merge Checklists must stay in both maps.
+DYN_CHECKLISTS_UUID = "aec5c578-ed8f-424c-9b61-b6970ac15f0e"
+
+
+class TestDynPostMergeChecklists(unittest.TestCase):
+    """Repo states.json: DYN gained Post-merge Checklists (VHS-104). No Plane call."""
+
+    def test_dyn_post_merge_checklists(self):
+        path = REPO_ROOT / "skills" / "ship-spec" / "states.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        dyn = data["DYN"]
+        self.assertEqual(
+            dyn["states"]["Post-merge Checklists"], DYN_CHECKLISTS_UUID)
+        self.assertEqual(
+            dyn["state_groups"]["Post-merge Checklists"], "started")
+        for mapping in (dyn["states"], dyn["state_groups"]):
+            keys = list(mapping)
+            self.assertEqual(keys[keys.index("Post-merge Checklists") + 1], "Done")
+        for key in dyn["states"]:
+            self.assertIn(key, dyn["state_groups"])
+
+
 class TestExecutorsShape(unittest.TestCase):
     """Repo states.json: `executors` names a builder and a gate (VHS-54). No Plane call."""
 
