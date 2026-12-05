@@ -47,7 +47,7 @@ Helper: `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/lifecycle-loop/scripts/loop_
 
 Prompts, beside this file: `builder.md`, `gate.md`, `groomer.md`, `operator-queue.md`.
 
-Before any write under `<repo>/.claude/`, run `git check-ignore -q -- <repo>/.claude`. Exit 0 is required. Any other exit: write nothing, including the log, and the tick's one sentence is `lifecycle-loop: this checkout does not ignore .claude/`. Do not edit `.gitignore`.
+Before any write under `<repo>/.claude/`, run `git check-ignore -q --no-index -- <repo>/.claude`. Exit 0 is required. `--no-index` asks the ignore rules alone, so a repo that tracks a few files under an ignored `.claude/` still passes. Any other exit: write nothing, including the log, and the tick's one sentence is `lifecycle-loop: this checkout does not ignore .claude/`. Do not edit `.gitignore`.
 
 ## Capabilities
 
@@ -147,9 +147,11 @@ A missing helper script logs `script missing` and takes the missing-machine-file
 
 ## Tracker reads
 
-One tick reads the ready list (tickets in `ready_states`), the claimed list (tickets in `claim_state`), the review list (tickets in `review_state`), the ask list (tickets carrying `needs_operator_label`), and the one ticket it is about to touch, plus the pull-request list for `github_repo`. The groomer adds at most 10 retrieves. No tick iterates repos. No prompt accumulates the log.
+One tick reads the ready list (tickets in `ready_states`), the claimed list (tickets in `claim_state` that carry `intake_label` or `needs_operator_label`), the review list (tickets in `review_state` that carry either label), the ask list (tickets carrying `needs_operator_label`), and the one ticket it is about to touch, plus the pull-request list for `github_repo`. The groomer adds at most 10 retrieves. No tick iterates repos. No prompt accumulates the log.
 
 Ready count: tickets in a `ready_states` name that carry `intake_label` and do not carry `needs_operator_label`.
+
+The loop's tickets are the ones that carry `intake_label`, or `needs_operator_label` while an ask is open. A ticket in `claim_state` or `review_state` with neither label belongs to someone else: the tick does not read it as claimed, does not move it, does not comment on it, and does not file an ask on it. Every step below that names a ticket in `claim_state` or `review_state` means a ticket from the claimed list or the review list. The ask list is separate: **Ask, re-arm, and hold** applies to every ticket that carries `needs_operator_label`, whatever its state.
 
 Ask count: tickets that carry `needs_operator_label`.
 
@@ -211,7 +213,7 @@ The earlier state is the state name inside the newest comment `lifecycle-loop: s
 
 ## Ask, re-arm, and hold
 
-An ask adds `needs_operator_label`, removes `intake_label`, moves the ticket back to the earlier state, and comments an `OPERATOR ASK:` block. If no started comment matches, do not invent a state: leave the state, still apply the labels and the comment, and log `missing started state`.
+An ask adds `needs_operator_label`, removes `intake_label`, moves the ticket back to the earlier state, and comments an `OPERATOR ASK:` block. A ticket that already carries `needs_operator_label` gets no second ask. If no started comment matches, do not invent a state: leave the state, still apply the labels and the comment, and log `missing started state`.
 
 The block, in the groomer, the tick, and the queue. The part above `Detail:` uses no ticket id as a name.
 
