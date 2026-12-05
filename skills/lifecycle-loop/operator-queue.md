@@ -20,7 +20,7 @@ Say "the operator" in prose. Use {{OPERATOR_NAME}} only where a sentence would o
 
 Read `<repo>/.claude/lifecycle-loop.json` yourself. Do not read another repo's file. Do not take the claim lock. Do not launch a builder, a gate, or a groomer.
 
-Before any write under `<repo>/.claude/`, run `git check-ignore -q -- <repo>/.claude`. Exit 0 is required. Any other exit: write nothing, and your one sentence is `lifecycle-loop: this checkout does not ignore .claude/`.
+Before any write under `<repo>/.claude/`, run `git check-ignore -q --no-index -- <repo>/.claude`. Exit 0 is required. `--no-index` asks the ignore rules alone, so a repo that tracks a few files under an ignored `.claude/` still passes. Any other exit: write nothing, and your one sentence is `lifecycle-loop: this checkout does not ignore .claude/`.
 
 A file that cannot be parsed, or a required key that is missing or the wrong type, is named in one sentence (`unreadable` or the key). Write nothing else.
 

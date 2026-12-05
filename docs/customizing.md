@@ -189,12 +189,13 @@ Do this in order. The new tick never reads the old prompt files.
 
 1. Install the skill.
 2. Write the repo file.
-3. Confirm `git check-ignore` ignores `<repo>/.claude`.
-4. Disable the old schedule.
-5. Wait until no thread whose title is the old loop's title is running or waiting.
-6. Remove a leftover `lifecycle-loop.lock` directory only while that schedule is stopped.
-7. Relabel each open pull request: add `pr_label`. Do this after the old schedule is disabled and before the new schedule is created. Until you add `pr_label`, the new tick does not see that pull request, so it does not gate it or move its ticket. Open pull requests keep the old label until you add `pr_label`.
-8. Create the new schedule.
+3. Confirm `git check-ignore -q --no-index -- <repo>/.claude` exits 0. A repo may track a few files under an ignored `.claude/`; the check asks the ignore rules, not the index.
+4. Read the tick procedure against the repo's live tracker state before you create the schedule: which tickets sit in the claim and review states, which of them carry the intake label or the needs-operator label, and which open pull requests carry `pr_label`. Tickets that carry neither label are not the loop's and stay untouched.
+5. Disable the old schedule.
+6. Wait until no thread whose title is the old loop's title is running or waiting.
+7. Remove a leftover `lifecycle-loop.lock` directory only while that schedule is stopped.
+8. Relabel each open pull request: add `pr_label`. Do this after the old schedule is disabled and before the new schedule is created. Until you add `pr_label`, the new tick does not see that pull request, so it does not gate it or move its ticket. Open pull requests keep the old label until you add `pr_label`.
+9. Create the new schedule.
 
 One schedule per repo. Creating the new schedule while the old one is still enabled double-ticks. Removing the lock while a schedule is running drops the claim mutex.
 

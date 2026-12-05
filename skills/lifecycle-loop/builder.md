@@ -107,6 +107,8 @@ That message is a fix pass in the same worktree. Verify each finding against the
 
 ## Stops
 
+Never run a command that reads or changes production: a deploy tool, a provider's live API or console, a production database, or a test that calls a live paid service. Never read, print, or write a secret value. When the spec needs one of these, it is an operator step in the pull-request body, `- [ ] Operator: <step>`, and you leave it undone.
+
 A refused call stops the run. Do not retry it reworded.
 
 An ordinary environment failure (wrong shell, missing shim, a path) is fixed in the normal way. If it still stops the run, the reason contains the token `environment:`.
