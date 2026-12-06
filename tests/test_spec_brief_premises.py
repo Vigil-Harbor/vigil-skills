@@ -597,11 +597,11 @@ class CheckPremisesTests(unittest.TestCase):
         )
 
     # Regression for VHS-121: spec-brief and grilling together stay within today's total.
-    # Regression for VHS-87: the bound 8872 is the measured sum after the grilling edit.
+    # Regression for VHS-87: 8887 is the sum after this grilling edit (8872) plus the 15 words pull request 88 adds to the same file.
     def test_spec_brief_and_grilling_word_budget(self):
         words = len(SKILL.read_text(encoding="utf-8").split())
         words += len(GRILLING.read_text(encoding="utf-8").split())
-        self.assertLessEqual(words, 8872)
+        self.assertLessEqual(words, 8887)
 
     # Regression for VHS-121: the removed prompts and sections must not drift back in.
     def test_skill_drops_the_removed_prompts(self):
