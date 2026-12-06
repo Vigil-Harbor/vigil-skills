@@ -36,7 +36,7 @@ Read the diff once more for what the ticket does not need, whether or not the sp
 - A test, guard, or alarm for such a situation.
 - A limit raised only to make room for either of those.
 
-Length is not a finding. Text or a test the ticket needs stays, however long it is.
+Length is not a finding. What the ticket needs stays, however long it is. So does what a security rule, a stored-data rule, or an outside interface requires.
 
 ## Severity
 
