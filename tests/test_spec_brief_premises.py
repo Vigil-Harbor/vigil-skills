@@ -577,11 +577,11 @@ class CheckPremisesTests(unittest.TestCase):
         words = len(SKILL.read_text(encoding="utf-8").split())
         self.assertLessEqual(words, 5681)
 
-    # Regression for VHS-121: spec-brief and grilling together stay within today's total.
+    # Regression for VHS-38: the bound paragraph is why the combined ceiling moved from 8833 to 8970.
     def test_spec_brief_and_grilling_word_budget(self):
         words = len(SKILL.read_text(encoding="utf-8").split())
         words += len(GRILLING.read_text(encoding="utf-8").split())
-        self.assertLessEqual(words, 8833)
+        self.assertLessEqual(words, 8970)
 
     # Regression for VHS-121: the removed prompts and sections must not drift back in.
     def test_skill_drops_the_removed_prompts(self):
