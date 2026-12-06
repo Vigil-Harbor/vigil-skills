@@ -577,11 +577,31 @@ class CheckPremisesTests(unittest.TestCase):
         words = len(SKILL.read_text(encoding="utf-8").split())
         self.assertLessEqual(words, 5681)
 
+    # Regression for VHS-87: a branch letter plus extra text keeps a redacted why.
+    def test_branch_letter_extra_text_is_redacted(self):
+        grilling = GRILLING.read_text(encoding="utf-8")
+        self.assertIn(
+            "A branch letter plus extra text stays that letter; the extra text is kept as the one-line why after its newlines become spaces, and operator-text redaction runs on that line.",
+            grilling,
+        )
+        self.assertIn(
+            "Worked example: `Q3 B because TOKEN={value}` chose B, why `because [redacted]`.",
+            grilling,
+        )
+        self.assertIn(
+            "any operator text that is kept, whichever class the reply lands in",
+            grilling,
+        )
+        self.assertTrue(
+            grilling.splitlines()[186].startswith("`Redaction: fired` renders at most once")
+        )
+
     # Regression for VHS-121: spec-brief and grilling together stay within today's total.
+    # Regression for VHS-87: the bound 8872 is the measured sum after the grilling edit.
     def test_spec_brief_and_grilling_word_budget(self):
         words = len(SKILL.read_text(encoding="utf-8").split())
         words += len(GRILLING.read_text(encoding="utf-8").split())
-        self.assertLessEqual(words, 8833)
+        self.assertLessEqual(words, 8872)
 
     # Regression for VHS-121: the removed prompts and sections must not drift back in.
     def test_skill_drops_the_removed_prompts(self):
