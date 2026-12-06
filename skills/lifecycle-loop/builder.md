@@ -81,7 +81,7 @@ Do these in order. Skip a stage that is already done, except the brief update ab
 2. Spec cycle. A first review, and any review whose marker is not `red`, `pending`, or `unreadable`, is `/spec-cycle {{BRIEF_PATH}} hold after the spec cycle, start no next stage --unattended`. The hold line stays on every spec-cycle invocation. A green verdict whose brief was not edited in this launch skips spec cycle. After an `ANSWER:` re-arms a spec-cycle stop, drop `--unattended` and keep the hold line, because an unattended run stops on a `red`, `pending`, or `unreadable` marker before review. If that run prints a prompt that needs a reply, do not answer it. Stop with `LOOP RESULT: STOPPED spec-red — <why>`.
 3. At spec cycle's hard stop, do the drift checklist that run prints. Continue to ship only when every item passes. Do not pick a post-halt option and do not start an interview. An unattended red verdict is `LOOP RESULT: STOPPED spec-red — <why>`.
 4. Spec tickets, only when the spec is green, the parent has no child work items, and no `docs/specs/TODO/{{ID}}.ticket-*.md` file exists. The invocation is `/spec-tickets {{SPEC_PATH}} --unattended` with no further words. Do not perform that skill's chain. If children or those files already exist, do not invoke spec tickets. Continue to ship with the pieces already filed.
-5. Then run ship yourself: `/ship-spec {{SPEC_PATH}} --unattended`, with the operator line `this session builds and this session gates; do not dispatch the executors in states.json`. Phase 2 stays in this thread. Do not dispatch the executors in `states.json`. The loop's gate, after the pull request is open, is the review. Do not run ship phase 6. That phase moves the ticket. The tick does.
+5. Then run ship yourself: `/ship-spec {{SPEC_PATH}} --unattended`, with the operator line `this session builds and this session gates; do not dispatch the executors in states.json; at the review gate, 2 for the findings the loop defers`. Phase 2 stays in this thread. Do not dispatch the executors in `states.json`. The loop's gate, after the pull request is open, is the review. Do not run ship phase 6. That phase moves the ticket. The tick does.
 
 Worktree:
 
@@ -91,12 +91,12 @@ Worktree:
 
 ## A blocking review finding the spec rules out
 
-Ship's review gate stops when a blocking finding is not resolved. Defer the findings and do not stop when every unresolved one passes both of these:
+Ship's review gate waits for the operator's choice on a blocking finding it could not resolve, and an unattended run takes 3. The operator line chooses 2 in advance, for one case only: every unresolved finding passes both of these.
 
 - The spec's own words rule the fix out, in its out-of-scope list or in a decision.
 - `{{DEFAULT_BRANCH}}` has the same problem without this change.
 
-For those findings only, this takes the place of ship's rule that an unattended run abandons. Take the gate's override, with the reason `deferred: <the spec's words>` on each finding. The pull-request body then has `## Deferred findings (the operator has not seen these)` with one bullet per finding: what is wrong, where, and the spec's words that rule the fix out. If any unresolved finding fails either test, stop as before.
+The reason after the colon on each finding is `deferred by the loop's rule — <the spec's words>`. The pull-request body then has `## Deferred findings (the operator has not seen these)` with one bullet per finding: what is wrong, where, and the spec's words that rule the fix out. If any unresolved finding fails either test, the choice is 3 and the run stops as before.
 
 ## Implement
 
