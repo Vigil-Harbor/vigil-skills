@@ -32,7 +32,7 @@ When `{{PUBLIC}}` is true, read the committed additions, the commit messages, an
 
 Read the diff once more for what the ticket does not need, whether or not the spec asked for it. Each of these is a P2 finding that starts `[TRIM]` and says what to cut:
 
-- A rule, a case, or a list of cases for a situation that nothing in the ticket, the code, or a past failure shows happening.
+- A rule, a case, or a list of cases for a situation that nothing in the ticket, the code on `{{DEFAULT_BRANCH}}`, or a past failure shows happening.
 - A test, guard, or alarm for such a situation.
 - A limit raised only to make room for either of those.
 
