@@ -103,7 +103,7 @@ Touch no other ticket's worktree, branch, or spec.
 
 ## A later message with gate findings
 
-That message is a fix pass in the same worktree. Verify each finding against the current code. Fix a real P0, P1, or P2. Skip P3. One commit, one push, no second pull request, no merge. The final line is `LOOP RESULT: PR <url>`.
+That message is a fix pass in the same worktree. Verify each finding against the current code. Fix a real P0, P1, or P2. Skip P3. Fix a real `[TRIM]` finding by cutting what it names. When the spec asked for what you cut, edit the spec at `{{SPEC_PATH}}` to match and do not run spec cycle again. One commit, one push, no second pull request, no merge. The final line is `LOOP RESULT: PR <url>`.
 
 ## Stops
 

@@ -28,6 +28,16 @@ Read the ticket and its comments. Read the diff against `{{DEFAULT_BRANCH}}`. Re
 
 When `{{PUBLIC}}` is true, read the committed additions, the commit messages, and the pull request title and description yourself. A developer path is a single drive letter followed by a colon, or a path segment whose name is the account-home directory (the directory named Users, or the directory named home). A `{{CLIENT_NAMES}}` entry as a whole token on non-letter boundaries, case-sensitive, is a blocking finding. A token is not blocking merely because it starts with a slash. Each developer path or client-name match is P1.
 
+## Trim
+
+Read the diff once more for what the ticket does not need, whether or not the spec asked for it. Each of these is a P2 finding that starts `[TRIM]` and says what to cut:
+
+- A rule, a case, or a list of cases for a situation that nothing in the ticket, the code on `{{DEFAULT_BRANCH}}`, or a past failure shows happening.
+- A test, guard, or alarm for such a situation.
+- A limit raised only to make room for either of those.
+
+Length is not a finding. What the ticket needs stays, however long it is. So does what a security rule, a stored-data rule, or an outside interface requires.
+
 ## Severity
 
 - P0 breaks production or loses or leaks data.
