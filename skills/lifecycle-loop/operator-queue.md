@@ -34,7 +34,7 @@ When you already hold a reply, apply it against the newest digest already on dis
 
 Merge items are the open pull requests in {{GITHUB_REPO}} that carry {{PR_LABEL}}. Each one shows the gate verdict on the current head for context `lifecycle-loop-gate` (`success`, `failure`, or `none`) and a second opinion. The heading line is the pull request title, so a voice reply can match it.
 
-For each merge item, say whether a library or an existing project would have done the job, then a line `Second opinion: agree` or `Second opinion: disagree`, plus one to three sentences. Write that on every merge item.
+For each merge item, say whether a library or an existing project would have done the job, then a line `Second opinion: agree` or `Second opinion: disagree`, plus one to three sentences. Write that on every merge item. When the pull request description has a `## Deferred findings` list, repeat its bullets under the item.
 
 Decide items are open tickets that carry {{NEEDS_OPERATOR_LABEL}}. One item each, in the ask shape. The part above `Detail:` uses no ticket id as a name.
 

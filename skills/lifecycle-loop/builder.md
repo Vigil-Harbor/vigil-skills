@@ -89,6 +89,15 @@ Worktree:
 - When the directory exists and is a linked worktree of this repo whose branch is not `{{DEFAULT_BRANCH}}`, finish any missing implementation there, commit by naming each path, and only then run `/ship-spec {{SPEC_PATH}} --from-review {{WORKTREE_PATH}} --unattended` with the same operator line. Do not use `--from-review` to skip an unfinished phase 2. Phase 6 is still skipped.
 - When the path fails that check, stop with `LOOP RESULT: STOPPED other — <why>`. Do not delete, rename, or create a second worktree.
 
+## A blocking review finding the spec rules out
+
+Ship's review gate stops when a blocking finding is not resolved. Defer the findings and do not stop when every unresolved one passes both of these:
+
+- The spec's own words rule the fix out, in its out-of-scope list or in a decision.
+- `{{DEFAULT_BRANCH}}` has the same problem without this change.
+
+For those findings only, this takes the place of ship's rule that an unattended run abandons. Take the gate's override, with the reason `deferred: <the spec's words>` on each finding. The pull-request body then has `## Deferred findings (the operator has not seen these)` with one bullet per finding: what is wrong, where, and the spec's words that rule the fix out. If any unresolved finding fails either test, stop as before.
+
 ## Implement
 
 Implement the spec only. Do not implement `## Deferred — follow-up required` or any other `## Deferred` section.
@@ -103,7 +112,7 @@ Touch no other ticket's worktree, branch, or spec.
 
 ## A later message with gate findings
 
-That message is a fix pass in the same worktree. Verify each finding against the current code. Fix a real P0, P1, or P2. Skip P3. One commit, one push, no second pull request, no merge. The final line is `LOOP RESULT: PR <url>`.
+That message is a fix pass in the same worktree. Verify each finding against the current code. Fix a real P0, P1, or P2. Skip P3. Fix a `[TRIM]` finding by cutting what it names. When the spec asked for what you cut, edit the spec to match and do not run spec cycle again. One commit, one push, no second pull request, no merge. The final line is `LOOP RESULT: PR <url>`.
 
 ## Stops
 
