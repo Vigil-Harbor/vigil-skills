@@ -188,7 +188,7 @@ The renderer emits one line per established fact, never the sample; a confirming
 
 `ref:` renders on every Settled and Open item when any seed item carried an `id`, and on none otherwise. An item's ids are those of the seed items it descends from: a question descends from the seed items it was raised to disposition, a decision from its question, a fact request from the question whose need raised it (or from the seed items directly when the need arose from the seed), the rolled-up deferred item from the deferred question. Ids are listed in seed order; an item descending from no identified seed item renders `ref: none`; `Facts relied on` never changes an item's ids. A run whose seed carried no ids omits the field everywhere.
 
-The Open frontier is bounded by construction at `(round_cap + 1) × question_cap` named items plus one rolled-up item per deferred subtree.
+The Open frontier's rendered named items are bounded by construction at `(round_cap + 1) × question_cap`, plus one rolled-up item per deferred subtree. Pending F-items, fact needs never rendered, are listed too and sit outside that bound.
 
 Callers map the block: `/spec-brief` turns Settled into `## Decisions carried forward`, Open Q-items and F-items into `## Risks / decisions` items ending "spec author pins this", and feeds a `path:line` fact into Scope and References, while a `source: run:` fact feeds References only and never backs a Scope row; 2f-i drives its 2e edits from Settled, matching each decision to its findings by `ref:`, and leaves Open in the red list.
 
