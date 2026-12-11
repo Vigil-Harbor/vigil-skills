@@ -12,6 +12,8 @@ import contextlib
 import importlib.util
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -188,6 +190,95 @@ class TestBundle(unittest.TestCase):
     def test_a_review_shaped_like_the_schema_passes_through_the_gate(self):
         payload = review(("list", scores(8, 8, 8)))
         self.assertEqual(len(gate.read_review(payload, THREE)), 1)
+
+
+class TestProcessExit(GateTestCase):
+    """Exit codes from a real process.
+
+    An uncaught read error exits 1, which the skill reads as a low score.
+    These cases must be the process exit code itself.
+    """
+
+    def run_proc(self, payload=None, *args: str, raw: bytes | None = None):
+        path = self.dir / "review.json"
+        if raw is not None:
+            path.write_bytes(raw)
+        else:
+            path.write_text(json.dumps(payload), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), str(path), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+
+    def test_one_omitted_surface_exits_2(self):
+        payload = review(("list", scores(9, 9, 9)))
+        code, out, err = self.run_proc(payload, "--surfaces", "list,drawer")
+        self.assertEqual(code, 2)
+        self.assertIn("missing surface: drawer", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_an_unexpected_surface_exits_2(self):
+        payload = review(("list", scores(9, 9, 9)), ("other", scores(9, 9, 9)))
+        code, out, err = self.run_proc(payload, "--surfaces", "list")
+        self.assertEqual(code, 2)
+        self.assertIn("unexpected surface: other", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_concern_given_as_a_string_exits_2(self):
+        cats = scores(9, 9, 9)
+        cats[0]["concerns"] = ["too tight"]
+        code, out, err = self.run_proc(review(("list", cats)))
+        self.assertEqual(code, 2)
+        self.assertIn("surfaces[0].categories[0].concerns[0]", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_missing_rationale_exits_2(self):
+        cats = scores(9, 9, 9)
+        del cats[0]["rationale"]
+        code, out, err = self.run_proc(review(("list", cats)))
+        self.assertEqual(code, 2)
+        self.assertIn("surfaces[0].categories[0].rationale", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_missing_overall_notes_exits_2(self):
+        payload = review(("list", scores(9, 9, 9)))
+        del payload["overall_notes"]
+        code, out, err = self.run_proc(payload)
+        self.assertEqual(code, 2)
+        self.assertIn("overall_notes", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_bad_severity_exits_2(self):
+        bad = [{"severity": "urgent", "where": "save", "problem": "p", "suggestion": "s"}]
+        cats = [category("design", 9, bad), category("usability", 9), category("conventions", 9)]
+        code, out, err = self.run_proc(review(("list", cats)))
+        self.assertEqual(code, 2)
+        self.assertIn("surfaces[0].categories[0].concerns[0].severity", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_utf16_file_exits_2(self):
+        raw = json.dumps(review(("list", scores(9, 9, 9)))).encode("utf-16")
+        code, out, err = self.run_proc(raw=raw)
+        self.assertEqual(code, 2)
+        self.assertIn("must be UTF-8 JSON", err)
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("GATE:", out)
+
+    def test_a_valid_passing_payload_exits_0(self):
+        code, out, err = self.run_proc(review(("list", scores(9, 8, 8)), ("drawer", scores(8, 8, 10))))
+        self.assertEqual(code, 0)
+        self.assertIn("GATE: PASS", out)
+        self.assertEqual(err, "")
+
+    def test_a_valid_failing_payload_exits_1(self):
+        code, out, err = self.run_proc(review(("list", scores(9, 8, 9)), ("drawer", scores(9, 7, 9))))
+        self.assertEqual(code, 1)
+        self.assertIn("GATE: FAIL", out)
+        self.assertEqual(err, "")
 
 
 if __name__ == "__main__":

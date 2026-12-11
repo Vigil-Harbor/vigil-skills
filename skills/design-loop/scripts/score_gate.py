@@ -9,11 +9,13 @@ the scores, and answers one question with its exit code:
     2  the review is malformed or incomplete; the round is void
 
 Usage:
-    score_gate.py <review.json> [--target 8] [--categories a,b,c] [--concerns]
+    score_gate.py <review.json> [--target 8] [--categories a,b,c] [--surfaces a,b] [--concerns]
 
 --categories makes a surface that lacks one of the named categories a
 malformed review, so a reviewer cannot pass the gate by leaving one out.
-Stdlib only.
+--surfaces, when given, does the same for surface names: a missing or
+unexpected surface is a malformed review. Omit it and older invocations
+still work. Stdlib only.
 """
 
 from __future__ import annotations
@@ -40,6 +42,37 @@ def _text(value, what: str) -> str:
     return value.strip()
 
 
+def _required(obj: dict, key: str, path: str, kind: type):
+    """Return obj[key], or raise Malformed naming the field path."""
+    full = f"{path}.{key}" if path else key
+    if key not in obj:
+        raise Malformed(f"{full} is required")
+    value = obj[key]
+    if not isinstance(value, kind):
+        if kind is str:
+            expect = "a string"
+        elif kind is list:
+            expect = "a list"
+        else:
+            expect = f"a {kind.__name__}"
+        raise Malformed(f"{full} must be {expect}")
+    return value
+
+
+def _concern(concern: object, path: str) -> dict:
+    if not isinstance(concern, dict):
+        raise Malformed(f"{path} must be an object")
+    severity = _required(concern, "severity", path, str)
+    if severity not in SEVERITY_ORDER:
+        raise Malformed(f"{path}.severity must be high, medium, or low")
+    return {
+        "severity": severity,
+        "where": _required(concern, "where", path, str),
+        "problem": _required(concern, "problem", path, str),
+        "suggestion": _required(concern, "suggestion", path, str),
+    }
+
+
 def read_review(raw: object, required: list[str] | None = None) -> list[dict]:
     """Return [{surface, categories: [{category, score, rationale, concerns}]}].
 
@@ -47,6 +80,7 @@ def read_review(raw: object, required: list[str] | None = None) -> list[dict]:
     """
     if not isinstance(raw, dict):
         raise Malformed("the review must be a JSON object")
+    _required(raw, "overall_notes", "", str)
     surfaces = raw.get("surfaces")
     if not isinstance(surfaces, list) or not surfaces:
         raise Malformed("'surfaces' must be a non-empty list")
@@ -81,14 +115,18 @@ def read_review(raw: object, required: list[str] | None = None) -> list[dict]:
             if isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 10:
                 raise Malformed(f"surface '{name}', {cat_name}: score must be an integer from 1 to 10")
 
-            concerns = cat.get("concerns", [])
-            if not isinstance(concerns, list):
-                raise Malformed(f"surface '{name}', {cat_name}: 'concerns' must be a list")
+            base = f"surfaces[{i}].categories[{j}]"
+            rationale = _required(cat, "rationale", base, str)
+            concerns = _required(cat, "concerns", base, list)
+            parsed = [
+                _concern(item, f"{base}.concerns[{k}]")
+                for k, item in enumerate(concerns)
+            ]
             cats.append({
                 "category": cat_name,
                 "score": score,
-                "rationale": cat.get("rationale") if isinstance(cat.get("rationale"), str) else "",
-                "concerns": [c for c in concerns if isinstance(c, dict)],
+                "rationale": rationale,
+                "concerns": parsed,
             })
 
         if required:
@@ -97,6 +135,32 @@ def read_review(raw: object, required: list[str] | None = None) -> list[dict]:
                 raise Malformed(f"surface '{name}' has no score for: {', '.join(missing)}")
         out.append({"surface": name, "categories": cats})
     return out
+
+
+def check_surfaces(review: list[dict], agreed: list[str]) -> None:
+    """When agreed names are given, require those surfaces and no others.
+
+    Omitted, an older invocation still gates on whatever the file contains.
+    """
+    if not agreed:
+        return
+    got = [s["surface"] for s in review]
+    got_set = set(got)
+    missing: list[str] = []
+    seen: set[str] = set()
+    for name in agreed:
+        if name not in got_set and name not in seen:
+            missing.append(name)
+            seen.add(name)
+    agreed_set = set(agreed)
+    unexpected = [name for name in got if name not in agreed_set]
+    parts: list[str] = []
+    if missing:
+        parts.append("missing surface: " + ", ".join(missing))
+    if unexpected:
+        parts.append("unexpected surface: " + ", ".join(unexpected))
+    if parts:
+        raise Malformed("; ".join(parts))
 
 
 def lowest(review: list[dict]) -> tuple[int, str, str]:
@@ -148,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("review", help="path to the reviewer's JSON")
     parser.add_argument("--target", type=int, default=8, help="score every category must reach (default 8)")
     parser.add_argument("--categories", default="", help="comma-separated categories every surface must carry")
+    parser.add_argument("--surfaces", default="", help="comma-separated surface names the review must carry, and no others")
     parser.add_argument("--concerns", action="store_true", help="also print every concern, most severe first")
     args = parser.parse_args(argv)
 
@@ -155,11 +220,16 @@ def main(argv: list[str] | None = None) -> int:
         print("VOID: --target must be from 1 to 10", file=sys.stderr)
         return EXIT_VOID
     required = [c.strip() for c in args.categories.split(",") if c.strip()]
+    agreed = [s.strip() for s in args.surfaces.split(",") if s.strip()]
 
     path = Path(args.review)
     try:
         # utf-8-sig: a reviewer CLI on Windows may write a byte-order mark.
         text = path.read_text(encoding="utf-8-sig")
+    except UnicodeError:
+        # Uncaught, a bad encoding exits 1, which the skill reads as a low score.
+        print(f"VOID: {path} must be UTF-8 JSON", file=sys.stderr)
+        return EXIT_VOID
     except OSError as err:
         print(f"VOID: cannot read {path}: {err}", file=sys.stderr)
         return EXIT_VOID
@@ -168,6 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_VOID
     try:
         review = read_review(json.loads(text), required)
+        check_surfaces(review, agreed)
     except json.JSONDecodeError as err:
         print(f"VOID: {path} is not JSON: {err}", file=sys.stderr)
         return EXIT_VOID

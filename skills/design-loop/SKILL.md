@@ -29,16 +29,17 @@ The loop exits when the reviewer gives every category the target score, on the b
 
 ## Settings
 
+`target` defaults to `8`: the score every category must reach, out of 10. Keep it in the designer's own notes or the session, never in a file the reviewer's harness loads on its own. The reviewer brief never states it.
+
 Read the project's instructions (the text the host already supplied, else `CLAUDE.md` then `AGENTS.md` at the project root) for an optional `## Design loop` section. Each line is `key: value`. Anything missing uses the default.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `target` | `8` | Score every category must reach, out of 10. |
 | `categories` | `design, usability, conventions` | What the reviewer scores. |
 | `reviewer` | *(ask the operator)* | How to run the outside reviewer: a model name, or a one-line command. |
 | `deliverable` | `pull request` | What to produce at the exit. |
 
-If the operator names a reviewer or a target in the request, that wins over the section.
+If the operator names a reviewer or a target in the request, that wins over the default.
 
 ## Step 1 — Ask before starting
 
@@ -66,17 +67,15 @@ Each round, in this order:
 
 1. **Design.** Make the change. Be bold in the first round: move things, restructure, give the surface a real home. Later rounds fix what the review found. Match the product's existing visual and code vocabulary; a redesign that looks like a different product fails "belongs here".
 2. **Look at it yourself.** Take the screenshots and open them. Fix what you can see is wrong before spending a review on it.
-3. **Run the behaviour checks.** Every check passes, or you know exactly why one does not. A check that fails some of the time is a finding, not noise: reproduce it and find the cause before deciding it is the test.
+3. **Run the behaviour checks.** Every check passes, or you know exactly why one does not. A check that fails some of the time is a finding, not noise: reproduce it and find the cause before deciding it is the test. After any edit, retake the screenshots and rerun the checks. Send the round only when screenshots, checks and source are the same build.
 4. **Send the round to the reviewer** (the reviewer contract below). Freeze the working copy until the review comes back. The reviewer reads the source, so an edit made while it runs voids the round.
-5. **Gate the scores** with the script:
+5. **Gate the scores** by running `scripts/score_gate.py` from this skill's own folder (the folder this SKILL.md was loaded from) with the host's Python:
 
-   ```bash
-   SCRIPT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/design-loop/scripts/score_gate.py"
-   command -v python3 >/dev/null 2>&1 && python3 -c '' >/dev/null 2>&1 && PY=python3 || PY=python
-   "$PY" "$SCRIPT" <review.json> --target <target> --categories <categories, comma-separated> --concerns
+   ```
+   python scripts/score_gate.py <review.json> --target <target> --categories <categories, comma-separated> --surfaces "<Step 1's surface list>" --concerns
    ```
 
-   Exit code 0 means every category reached the target. 1 means at least one did not. 2 means the review is malformed or incomplete (an empty file from a reviewer that was stopped, a surface missing a category): the round is void.
+   Exit code 0 means every category reached the target. 1 means at least one did not. 2 means the review is malformed or incomplete (an empty file from a reviewer that was stopped, a surface missing a category, a missing or unexpected surface): the round is void.
 6. **Work the findings** (next section), then report to the operator (Step 4) and start the next round.
 
 There is no fixed round cap. Keep going while the findings are valid. Stop and ask the operator when a category has not moved for three rounds on repeating findings, when the reviewer's findings have stopped being valid, or when the reviewer hits a usage limit.
@@ -106,7 +105,7 @@ Build the brief from [`reference/reviewer-brief.md`](reference/reviewer-brief.md
 - the scoring scale and the categories;
 - **facts about constraints** the reviewer could not know (a deliberate product limit, what a back end does or does not do). Facts only.
 
-The brief never carries the target score, your opinion of the work, or a list of what you fixed. A reviewer handed your conclusion returns it confirmed.
+The brief never states the target score, your opinion of the work, or a list of what you fixed. A reviewer handed your conclusion returns it confirmed.
 
 The reviewer reads the source as well as the pictures. Expect most low usability scores to come from interaction defects it finds in the code (focus, keyboard, what the interface claims after a failed request), not from how the screens look.
 
