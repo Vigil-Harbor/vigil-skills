@@ -69,13 +69,12 @@ Record path: .key-rotation/record-YYYY-MM-DD.md
 ````markdown
 ## Design loop
 
-target: 8
 categories: design, usability, conventions
 reviewer: <a model name, or one line that runs your outside reviewer>
 deliverable: pull request
 ````
 
-`target` is the score every category must reach, out of 10. `reviewer` should be a model from a different family than the one doing the design, run in a fresh context each round; with no value the skill asks. The skill ships no reviewer and no browser tooling of its own: it uses what the host and the project have.
+`target` (the score every category must reach, out of 10; default 8) does not go in this section or any other file the reviewer's harness loads, because the reviewer must not know it. Give it in the request. `reviewer` should be a model from a different family than the one doing the design, run in a fresh context each round; with no value the skill asks. The skill ships no reviewer and no browser tooling of its own: it uses what the host and the project have.
 
 ### Project guardrails
 

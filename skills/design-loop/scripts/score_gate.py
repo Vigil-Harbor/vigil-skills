@@ -9,12 +9,13 @@ the scores, and answers one question with its exit code:
     2  the review is malformed or incomplete; the round is void
 
 Usage:
-    score_gate.py <review.json> [--target 8] [--categories a,b,c] [--surfaces a,b] [--concerns]
+    score_gate.py <review.json> [--target 8] [--categories a,b,c] [--surface NAME ...] [--concerns]
 
 --categories makes a surface that lacks one of the named categories a
 malformed review, so a reviewer cannot pass the gate by leaving one out.
---surfaces, when given, does the same for surface names: a missing or
-unexpected surface is a malformed review. Omit it and older invocations
+--surface, given once per agreed surface, does the same for surface names:
+a missing or unexpected surface is a malformed review. One flag per name
+keeps a name that contains a comma whole. Omit it and older invocations
 still work. Stdlib only.
 """
 
@@ -212,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("review", help="path to the reviewer's JSON")
     parser.add_argument("--target", type=int, default=8, help="score every category must reach (default 8)")
     parser.add_argument("--categories", default="", help="comma-separated categories every surface must carry")
-    parser.add_argument("--surfaces", default="", help="comma-separated surface names the review must carry, and no others")
+    parser.add_argument("--surface", action="append", default=[], help="a surface name the review must carry; repeat once per surface. No others may appear")
     parser.add_argument("--concerns", action="store_true", help="also print every concern, most severe first")
     args = parser.parse_args(argv)
 
@@ -220,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         print("VOID: --target must be from 1 to 10", file=sys.stderr)
         return EXIT_VOID
     required = [c.strip() for c in args.categories.split(",") if c.strip()]
-    agreed = [s.strip() for s in args.surfaces.split(",") if s.strip()]
+    agreed = [s.strip() for s in args.surface if s.strip()]
 
     path = Path(args.review)
     try:

@@ -72,10 +72,10 @@ Each round, in this order:
 5. **Gate the scores** by running `scripts/score_gate.py` from this skill's own folder (the folder this SKILL.md was loaded from) with the host's Python:
 
    ```
-   python scripts/score_gate.py <review.json> --target <target> --categories <categories, comma-separated> --surfaces "<Step 1's surface list>" --concerns
+   python scripts/score_gate.py <review.json> --target <target> --categories <categories, comma-separated> --surface "<first surface>" --surface "<second surface>" --concerns
    ```
 
-   Exit code 0 means every category reached the target. 1 means at least one did not. 2 means the review is malformed or incomplete (an empty file from a reviewer that was stopped, a surface missing a category, a missing or unexpected surface): the round is void.
+   Pass one `--surface` for each surface in Step 1's list. Exit code 0 means every category reached the target. 1 means at least one did not. 2 means the review is malformed or incomplete (an empty file from a reviewer that was stopped, a surface missing a category, a missing or unexpected surface): the round is void.
 6. **Work the findings** (next section), then report to the operator (Step 4) and start the next round.
 
 There is no fixed round cap. Keep going while the findings are valid. Stop and ask the operator when a category has not moved for three rounds on repeating findings, when the reviewer's findings have stopped being valid, or when the reviewer hits a usage limit.

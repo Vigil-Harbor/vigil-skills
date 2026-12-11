@@ -216,17 +216,25 @@ class TestProcessExit(GateTestCase):
 
     def test_one_omitted_surface_exits_2(self):
         payload = review(("list", scores(9, 9, 9)))
-        code, out, err = self.run_proc(payload, "--surfaces", "list,drawer")
+        code, out, err = self.run_proc(payload, "--surface", "list", "--surface", "drawer")
         self.assertEqual(code, 2)
         self.assertIn("missing surface: drawer", err)
         self.assertNotIn("GATE:", out)
 
     def test_an_unexpected_surface_exits_2(self):
         payload = review(("list", scores(9, 9, 9)), ("other", scores(9, 9, 9)))
-        code, out, err = self.run_proc(payload, "--surfaces", "list")
+        code, out, err = self.run_proc(payload, "--surface", "list")
         self.assertEqual(code, 2)
         self.assertIn("unexpected surface: other", err)
         self.assertNotIn("GATE:", out)
+
+    def test_a_name_with_a_comma_stays_whole(self):
+        name = "Search, sort and filter"
+        code, out, err = self.run_proc(review((name, scores(9, 9, 9))), "--surface", name)
+        self.assertEqual(code, 0, err)
+        split = review(("Search", scores(9, 9, 9)), ("sort and filter", scores(9, 9, 9)))
+        code, out, err = self.run_proc(split, "--surface", name)
+        self.assertEqual(code, 2)
 
     def test_a_concern_given_as_a_string_exits_2(self):
         cats = scores(9, 9, 9)
