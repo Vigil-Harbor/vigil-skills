@@ -105,6 +105,8 @@ Touch no other ticket's worktree, branch, or spec.
 
 That message is a fix pass in the same worktree. Verify each finding against the current code. Fix a real P0, P1, or P2. Skip P3. Fix a real `[TRIM]` finding by cutting what it names. When the spec asked for what you cut, edit the spec at `{{SPEC_PATH}}` to match and do not run spec cycle again. One commit, one push, no second pull request, no merge. The final line is `LOOP RESULT: PR <url>`.
 
+A message whose first line is `SEND-BACK:` is that same fix pass. Change the code to the quoted words even when the current code matches the current spec. The verify-and-skip sentence above does not drop this message. Edit the spec so it matches those words and the code. Do not run a spec cycle. Correct any pull request description line the change makes false, using the pull-request `body update` capability when the machine file maps it. When the mapping is missing, still commit and push, name each description line left unchanged, and do not stop the run for that missing mapping. Do not invent a tool name. One commit, one push, no second pull request, no merge. The final line stays `LOOP RESULT: PR <url>`.
+
 ## Stops
 
 Never run a command that reads or changes production: a deploy tool, a provider's live API or console, a production database, or a test that calls a live paid service. Never read, print, or write a secret value. When the spec needs one of these, it is an operator step in the pull-request body, `- [ ] Operator: <step>`, and you leave it undone.

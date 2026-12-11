@@ -289,5 +289,80 @@ class TestSkillTree(unittest.TestCase):
         self.assertEqual(warns, [], findings)
 
 
+class TestSendBack(unittest.TestCase):
+    def test_send_back_contract(self):
+        # Regression for VHS-130: a send-back reply resumes the builder and the next tick parks the new head.
+        queue = (SKILL_ROOT / "operator-queue.md").read_text(encoding="utf-8")
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        gate = (SKILL_ROOT / "gate.md").read_text(encoding="utf-8")
+        builder = (SKILL_ROOT / "builder.md").read_text(encoding="utf-8")
+
+        for phrase in (
+            "send back:",
+            "SEND-BACK:",
+            "lifecycle-loop: send-back not delivered",
+            "nearest preceding heading",
+            "whitespace only, apply nothing",
+            "belongs to no ticket",
+            "does not resume",
+            "still the current head",
+            "does not remove the parked label",
+            "both merge and send back",
+            "never skips a heading",
+            "body update",
+        ):
+            self.assertIn(phrase, queue, phrase)
+
+        for phrase in (
+            "SEND-BACK:",
+            "does not re-arm",
+            "send-back waiting on the builder",
+            "differs from the sha",
+            "body update",
+        ):
+            self.assertIn(phrase, skill, phrase)
+
+        for phrase in (
+            "SEND-BACK:",
+            "No result sends findings.",
+            "a round the tick numbered above 3 still runs",
+            "three rounds are the stop",
+            "GATE RESULT:",
+        ):
+            self.assertIn(phrase, gate, phrase)
+
+        for phrase in (
+            "SEND-BACK:",
+            "Do not run a spec cycle.",
+            "Change the code to the quoted words",
+        ):
+            self.assertIn(phrase, builder, phrase)
+
+        # The fix-pass sentence stays, and the send-back paragraph follows it.
+        fix_pass = "That message is a fix pass in the same worktree."
+        send_back_pass = "A message whose first line is `SEND-BACK:` is that same fix pass."
+        self.assertLess(builder.index(fix_pass), builder.index(send_back_pass))
+
+        comment_at = queue.index("Post the `SEND-BACK:` comment")
+        resume_at = queue.index(
+            "send this message to that builder thread with the resume capability"
+        )
+        failure_at = queue.index("Post a commit status of `failure`")
+        removal_at = queue.index(
+            "Remove the parked label only after that failure post has succeeded"
+        )
+        self.assertLess(comment_at, resume_at)
+        self.assertLess(resume_at, failure_at)
+        self.assertNotIn("Post a commit status of `failure`", queue[:resume_at])
+        failure_clause = queue[failure_at:removal_at]
+        self.assertIn(
+            "only when the recorded sha is still the current head",
+            failure_clause,
+        )
+        self.assertLess(failure_at, removal_at)
+        self.assertLess(removal_at, queue.index("does not remove the parked label"))
+        self.assertNotIn("Remove the parked label", queue[:failure_at])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
