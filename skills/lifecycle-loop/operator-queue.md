@@ -61,7 +61,7 @@ A voice reply, one that uses the answer prefix, is applied with no second confir
 
 - The date in the prefix is the newest digest.
 - The voice log has a line for that send id whose outcome is sending and whose text is the reply.
-- Each merge in the reply has a heading line that matches that item in the newest digest, and the item number is in that log line's confirmed list.
+- Each merge and each send back in the reply has a heading line that matches that item in the newest digest, and the item number is in that log line's confirmed list.
 
 If the date or the log line fails, apply nothing. If a merge fails its check, do not merge that item. Other items in the reply whose checks hold still apply. If the voice section is missing, apply no voice reply and say the voice section is missing.
 
