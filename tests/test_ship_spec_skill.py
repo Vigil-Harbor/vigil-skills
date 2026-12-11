@@ -22,8 +22,8 @@ def read(path):
 class TestSkill(unittest.TestCase):
 
     def test_skill_word_budget(self):
-        # Regression for VHS-115: no growth past the 2026-11-22 count. The VHS-90 target is about 2,900.
-        self.assertLessEqual(len(read(SKILL).split()), 3666)
+        # Regression for VHS-131: cap raised by the deferral rule's net 282 words over 3665. The VHS-90 target is about 2,900.
+        self.assertLessEqual(len(read(SKILL).split()), 3947)
 
     def test_contract_phrases_present(self):
         text = read(SKILL)
@@ -62,7 +62,14 @@ class TestSkill(unittest.TestCase):
                        "each `- [ ] Operator: <step>` line, and always `- [ ] Post-merge verification`",
                        "else, flagged, append there each `- [ ] Operator:` line it lacks",
                        "warn, naming both, and continue; flagged, halt",
-                       "skips go to Phase 4 only with no unresolved Blocks finding"):
+                       "skips go to Phase 4 only with no unresolved Blocks finding",
+                       "defer findings the spec rules out",
+                       "deferred, operator has not seen it",
+                       "<d> deferred (operator has not seen it)",
+                       "disposition unchanged",
+                       "the title, the location, or the problem",
+                       "A location that names a migration, a delete, or a backfill",
+                       "one line per deferred finding"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
@@ -73,6 +80,7 @@ class TestSkill(unittest.TestCase):
                        "it does not take a numbered option whose text does one of those",
                        "A host that cannot wait prints this halt, keeps the worktree and the branch, and does not take option 3.",
                        "A host that cannot wait takes 3.",
+                       "A deferred finding is not unresolved: when only deferred findings remain, do not halt",
                        "Halt if the directory exists, or the branch exists locally",
                        "3. Abandon — stop here; the worktree is kept"):
             with self.subTest(phrase=phrase):
