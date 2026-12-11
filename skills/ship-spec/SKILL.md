@@ -167,9 +167,13 @@ With a gate executor, it stands in for the command throughout this phase: hand i
 
 No matching label, or no label, is Fix or record. No location or no problem statement is unusable. An unusable Blocks finding is unresolved, not dropped.
 
-Veto, then act. Check invariants in `CLAUDE.md` and `AGENTS.md`, and test pins, before a fix. Do not apply two fixes that break each other. Blocks is never declined: vetoed, out of scope, contradicted, or inaccurate is unresolved. Fix-or-record is applied, or recorded as vetoed, contradicts the spec, outside scope, or inaccurate. Record-only is not acted on. A veto counts as recorded.
+Veto, then act. Check invariants in `CLAUDE.md` and `AGENTS.md`, and test pins, before a fix. Do not apply two fixes that break each other. Blocks is never declined: vetoed, out of scope, contradicted, or inaccurate is unresolved, except a finding the deferral phrase qualifies, which is recorded and is not unresolved. Fix-or-record is applied, or recorded as vetoed, contradicts the spec, outside scope, or inaccurate. Record-only is not acted on. A veto counts as recorded.
 
-Unresolved Blocks waits. Nothing is committed until the operator chooses. A host that cannot wait takes 3.
+The deferral phrase is `defer findings the spec rules out`, case-sensitive, as a contiguous substring of the operator's line, and only on an unattended run. It is not an executor name: the rest of that line still names executors as step 7 does. An attended run never uses it. When the phrase is absent, nothing qualifies. An unresolved Blocks finding qualifies when it has a location and a problem statement, and the disposition quotes a non-empty contiguous span of the `## Out of scope` section or of a section whose heading contains `Decision`, and that span rules the fix out. A section runs from its heading to the next heading of equal or higher level that is outside a fence and outside a blockquote. A fence is a line of three or more backticks or tildes after at most three spaces, not prefixed > ; it opens only when none is open and closes on the same character at least as long. A line prefixed > is a blockquote, and a heading on a fence line or a blockquote line does not end the section. Newlines in that section are written as spaces, and the quote is that one line. The quote must occur in the section after that fold. It does not qualify when the title, the location, or the problem statement shows it touches the fixed core (anything that changes what a customer or a caller hears or receives; stored data (a migration, a delete, a backfill); secrets; production infrastructure). A location that names a migration, a delete, or a backfill touches that core even when the title and the problem do not. It does not qualify when the title or the problem statement shows it is a security finding (the text calls it one, or it is about a secret, a credential, authentication, or authorization), when this gate raised it (`review did not run the test command`, a differing before/after snapshot, or missing builder work), when it has no location or no problem statement, or when the title or the problem statement says the reviewer could not check it. The quote is not that evidence. No quote, it does not qualify. The disposition is `deferred, operator has not seen it: <quote>`, never `overridden by operator`, and it counts as `<d>`, not as `<ov>` or `<un>`. Judge each unresolved Blocks finding before the halt, and record each one that qualifies.
+
+While an unresolved Blocks finding remains, it waits, and nothing is committed until the operator chooses. A host that cannot wait takes 3 when an unresolved Blocks finding remains that the deferral phrase does not qualify. When no unresolved Blocks finding remains, do not halt. Write the review file, including each deferred disposition, then follow the re-enter sentence. The green re-entry write keeps each deferred disposition and the `<d>` count. A red re-entry still halts and posts no marker. Phase 4 follows only when that re-entry is green, when the command is `N/A`, or when no fix landed.
+
+The halt lists only findings that are still unresolved, and `<n>` is that count.
 
 ```text
 REVIEW GATE: <n> blocking finding(s) not resolved.
@@ -180,7 +184,7 @@ Nothing further is committed.
 3. Abandon — stop here; the worktree is kept
 ```
 
-1 records `fixed by operator`. 2 records `overridden by operator` (reason after the colon). 3 writes the file with those findings `unresolved` and stops.
+1 records `fixed by operator`. 2 records `overridden by operator` (reason after the colon). 3 writes the file with each still-unresolved finding as `unresolved` and stops, and leaves a `deferred, operator has not seen it` disposition unchanged.
 
 If a fix landed and the command is not `N/A`, re-enter Phase 3 with a fresh count of 5. Do not review again. Do not undo a Blocks fix to reach green. A Fix-or-record fix may be reverted as `recorded: fix reverted, broke <test>`.
 
@@ -195,7 +199,7 @@ When the review ran, write `docs/specs/TODO/<TICKET-ID>.review.md` from the temp
 - Result: ran | skipped — <reason>
 - Error: <first 20 lines; only when the review failed>
 - Validation: <line or absent>
-- Blocks: <n> (<fixed> fixed, <op> fixed by operator, <ov> overridden, <un> unresolved)
+- Blocks: <n> (<fixed> fixed, <op> fixed by operator, <ov> overridden, <un> unresolved, <d> deferred (operator has not seen it))
 - Fix or record: <n> (<fixed> fixed, <rec> recorded)
 - Record only: <n>
 
@@ -203,7 +207,7 @@ When the review ran, write `docs/specs/TODO/<TICKET-ID>.review.md` from the temp
 
 1. [Blocks | Fix or record | Record only | unusable] <title> — <location>
    Problem: <one or two lines>
-   Disposition: fixed | fixed by operator | overridden by operator | unresolved | vetoed: <reason> | recorded: <reason> | not acted on
+   Disposition: fixed | fixed by operator | overridden by operator | unresolved | vetoed: <reason> | recorded: <reason> | not acted on | deferred, operator has not seen it: <quote>
 ```
 
 PR line: checked when the review ran, unchecked when skipped. Success: `- [x] Review gate: <command> — <b> blocking fixed, <s> other fixed, <r> recorded (<path or suffix>)`, plus ` — <ov> overridden by operator` when that count is above zero.
@@ -245,7 +249,7 @@ A missing or empty `review_state_id`: warn, print the state names, skip the flip
 
 ## Phase 7 — Summary
 
-Do not remove the worktree. Print the PR URL, spec path, branch, worktree path, one Tests line, one Review line, that `Executors:` line, and the tracker result. Omit Tests when the command was `N/A`. An ignored artifact uses the suffix. Point at `/spec-land` after merge (it removes the worktree) and `/spec-close`. End on `Next: /review-pr`, in the worktree. When the marker post did not exit 0, print `SHA marker: NOT posted` and do not claim the record exists.
+Do not remove the worktree. Print the PR URL, spec path, branch, worktree path, one Tests line, one Review line, that `Executors:` line, and the tracker result. When `<d>` is above zero, also print one line per deferred finding, and that line gives the title, the location, and the quote. Omit Tests when the command was `N/A`. An ignored artifact uses the suffix. Point at `/spec-land` after merge (it removes the worktree) and `/spec-close`. End on `Next: /review-pr`, in the worktree. When the marker post did not exit 0, print `SHA marker: NOT posted` and do not claim the record exists.
 
 ## Tool-use notes
 
