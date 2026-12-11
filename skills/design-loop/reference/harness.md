@@ -32,6 +32,7 @@ One small process that stands in for every server the UI talks to.
 - **Light and dark, wide and phone width**, for at least the main states of each surface.
 - **File names that say what they show.** The reviewer navigates by them.
 - **Still frames.** Zero out animation and transition durations, and hide anything decorative that moves. Wait for the page to settle before the shot.
+- **Full-page captures.** Un-stick sticky bars and scroll to the top before the shot. A full-page capture draws a sticky bar wherever the page was scrolled to.
 - **Open the images yourself** before they go to the reviewer. Most first-round problems are visible to you.
 - Keep each round's images in their own folder so rounds can be compared.
 
@@ -52,6 +53,9 @@ How to write them:
 
 - **Add a check with every behaviour fix.** The checks are the only thing that stops a later round from quietly breaking an earlier one.
 - **Wait for the thing, not for time.** Read the page after waiting for the element or text you expect. A check that reads in the same instant as the action will fail at random.
+- **Assert the element, then its text.** Name the tag or role first. A text-only match can hit a heading that contains the same words and pass falsely.
+- **Do not assume the size of generated mock data.** Page or count from what the mock returns. Never hard-code a row count.
+- **Wait for entrance animations to settle before measuring layout.**
 - **A check that fails some of the time is telling you something.** Reproduce it with logging before changing the check. A delayed focus call that steals focus from wherever the person has moved on to looks exactly like a flaky test.
 - **Use a fake clock for timeouts** rather than waiting them out.
 - **Paste the full check output into the reviewer brief.** A reviewer who can only read the source will otherwise say "not verified in a browser" and score accordingly.

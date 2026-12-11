@@ -67,7 +67,7 @@ Each round, in this order:
 1. **Design.** Make the change. Be bold in the first round: move things, restructure, give the surface a real home. Later rounds fix what the review found. Match the product's existing visual and code vocabulary; a redesign that looks like a different product fails "belongs here".
 2. **Look at it yourself.** Take the screenshots and open them. Fix what you can see is wrong before spending a review on it.
 3. **Run the behaviour checks.** Every check passes, or you know exactly why one does not. A check that fails some of the time is a finding, not noise: reproduce it and find the cause before deciding it is the test.
-4. **Send the round to the reviewer** (the reviewer contract below).
+4. **Send the round to the reviewer** (the reviewer contract below). Freeze the working copy until the review comes back. The reviewer reads the source, so an edit made while it runs voids the round.
 5. **Gate the scores** with the script:
 
    ```bash
@@ -123,7 +123,7 @@ After every round, tell the operator, briefly:
 
 When the gate passes:
 
-1. If anything changed after the scoring round, run one **confirmation round** on the final build, or state plainly which changes are unscored.
+1. If anything changed after the scoring round, run one **confirmation round** on the final build, or state plainly which changes are unscored. If that round passes and still lists valid concerns, fix the cheap real ones. Report every change made after the last scored round as unscored.
 2. Run the product's own tests for anything you touched outside the UI.
 3. Commit and produce the deliverable. Offer the harness as a separate commit; it is not part of the product change.
 4. **Run the project's code review before calling it done**, if it declares one (a `## Review command` section, or a merge gate the project documents). The design reviewer scores the experience; it is not looking for merge risk, and a code reviewer reading the same files finds different things: a guard that depends on a request having answered, state that outlives the thing it described, a control that vanished from an error branch. Fix what it finds, add a behaviour check for each, and say in the report that these changes came after the design scores.

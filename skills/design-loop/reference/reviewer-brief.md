@@ -34,6 +34,8 @@ You may also read the source files named above (read-only) to check structure, s
 
 ## What to score
 
+Score each of these surfaces: <Step 1's surface list, in that order, so rounds stay comparable>.
+
 Score each surface from 1 to 10 in each category:
 
 - **design** — visual quality and craft: hierarchy, spacing, typography, color, light/dark parity, responsiveness, and above all whether it looks like it belongs to the rest of this product.
