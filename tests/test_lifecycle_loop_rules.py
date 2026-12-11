@@ -276,12 +276,12 @@ class TestSkillTree(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_lint_and_inventory(self):
-        # Regression for VHS-116: lifecycle-loop lints clean and the inventory counts 13 skills.
+        # Regression for VHS-116: lifecycle-loop lints clean and the inventory counts 14 skills.
         sys.path.insert(0, str(REPO_ROOT))
         import lint  # noqa: E402
 
         skills = sorted((REPO_ROOT / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 13)
+        self.assertEqual(len(skills), 14)
         findings = lint.lint_path(SKILL_ROOT / "SKILL.md")
         errors = [item for item in findings if item[0] == lint.ERROR]
         warns = [item for item in findings if item[0] == lint.WARN]
