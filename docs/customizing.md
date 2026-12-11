@@ -62,6 +62,20 @@ Notify: the operator's on-call channel
 Record path: .key-rotation/record-YYYY-MM-DD.md
 ````
 
+### Design loop (optional)
+
+`/design-loop` reads an optional section for the loop's settings, from project-instructions text the host already supplied, else `CLAUDE.md` then `AGENTS.md` at the project root. Each line is `key: value`. A missing section or key uses the default, and anything the operator says in the request wins over the section.
+
+````markdown
+## Design loop
+
+categories: design, usability, conventions
+reviewer: <a model name, or one line that runs your outside reviewer>
+deliverable: pull request
+````
+
+`target` (the score every category must reach, out of 10; default 8) does not go in this section or any other file the reviewer's harness loads, because the reviewer must not know it. Give it in the request. `reviewer` should be a model from a different family than the one doing the design, run in a fresh context each round; with no value the skill asks. The skill ships no reviewer and no browser tooling of its own: it uses what the host and the project have.
+
 ### Project guardrails
 
 If your project has load-bearing rules — async handling, error patterns, ordering constraints — list them here. The reviewers and `/ship-spec` will respect them. Example:
@@ -177,7 +191,7 @@ Required keys: `tracker_prefix`, `github_repo`, `intake_label`, `needs_operator_
 }
 ```
 
-The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, opens a pull request, comments, labels, sets a commit status, and merges. Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
+The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, opens a pull request, comments, labels, sets a commit status, merges, and updates a pull request's body (`body update`, which the builder uses when a send-back makes a description line false). Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
 
 The pause file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-usage-pause`, one per machine. Every repo on that machine reads it. A body that is one integer unix time in the future rests the build lane. A time in the past leaves the lane open. The tick never deletes the file and never disables a schedule because of it. Grooming and gating do not read it.
 
