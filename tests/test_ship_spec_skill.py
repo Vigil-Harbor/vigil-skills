@@ -22,8 +22,8 @@ def read(path):
 class TestSkill(unittest.TestCase):
 
     def test_skill_word_budget(self):
-        # Regression for VHS-131: this edit raises this file's cap by the measured net of 562 words, from a live count of 3665, and that other skills' ceilings stay. The VHS-90 target is about 2,900.
-        self.assertLessEqual(len(read(SKILL).split()), 4228)
+        # Regression for VHS-131: cap raised by the deferral rule's net 282 words over 3665. The VHS-90 target is about 2,900.
+        self.assertLessEqual(len(read(SKILL).split()), 3947)
 
     def test_contract_phrases_present(self):
         text = read(SKILL)
@@ -79,12 +79,12 @@ class TestSkill(unittest.TestCase):
         for phrase in ("A host that cannot wait prints the prompt and stops.",
                        "it does not take a numbered option whose text does one of those",
                        "A host that cannot wait prints this halt, keeps the worktree and the branch, and does not take option 3.",
-                       "While an unresolved Blocks finding remains, it waits, and nothing is committed until the operator chooses. A host that cannot wait takes 3 when an unresolved Blocks finding remains that the deferral phrase does not qualify. When no unresolved Blocks finding remains, do not halt. Write the review file, including each deferred disposition, then follow the re-enter sentence. The green re-entry write keeps each deferred disposition and the `<d>` count. A red re-entry still halts and posts no marker. Phase 4 follows only when that re-entry is green, when the command is `N/A`, or when no fix landed.",
+                       "A host that cannot wait takes 3.",
+                       "A deferred finding is not unresolved: when only deferred findings remain, do not halt",
                        "Halt if the directory exists, or the branch exists locally",
                        "3. Abandon — stop here; the worktree is kept"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
-        self.assertNotIn("A host that cannot wait takes 3.", text)
 
 
     def test_executor_phrases(self):
