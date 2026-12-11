@@ -21,13 +21,13 @@ npm run lint        # eslint
 
 Per-spec overrides go in the spec's `## Test command` section, which takes precedence.
 
-A project whose interpreter is not on the worktree PATH puts that interpreter's full path in the command. `/ship-spec` builds no venv and runs no interpreter preflight. One way to keep a Python reviewer's bytecode out of the worktree is `PYTHONDONTWRITEBYTECODE=1 python -B -m pytest -p no:cacheprovider`.
+A project whose interpreter is not on the worktree PATH puts that interpreter's full path in the command. `/ship-spec` builds no venv and runs no interpreter preflight. The command is printed in the pull request body as written, so on a public repository a full path there is published; prefer an interpreter that is on PATH. One way to keep a Python reviewer's bytecode out of the worktree is `PYTHONDONTWRITEBYTECODE=1 python -B -m pytest -p no:cacheprovider`.
 
 ### Review command section
 
 Read from `CLAUDE.md` first, then `AGENTS.md`. `/ship-spec` has a review gate between its test gate and the commit: it runs one review of the change, fixes what blocks, and fixes or records the rest. The skill ships no reviewer of its own — you declare the command.
 
-Add a `## Review command` heading whose content is one line: how to run a review of uncommitted changes on your host. It is either a skill invocation (a line beginning `/`) or a shell command:
+Add a `## Review command` heading whose content is one line: how to run a review of uncommitted changes on your host, and of a builder's commits whenever this run uses a builder. It is either a skill invocation (a line beginning `/`) or a shell command:
 
 ```markdown
 ## Review command
@@ -42,7 +42,7 @@ A section that is empty, or has more than one non-blank line, is ignored with a 
 The gate follows the spec's tier (`skills/ship-spec/SKILL.md` Phase 3b):
 
 - `small` skips the review, with an unchecked `Review gate: skipped — small tier` line in the PR body.
-- `big` (and a spec with no tier) records a skip and commits when no command is declared, the command is not available, or it errors or returns nothing readable as findings.
+- `big` (and a spec with no tier) records a skip when no command is declared, the command is not available, or it errors or returns nothing readable as findings, and commits only with no unresolved Blocks finding.
 - `irreversible` stops before the commit in those same three cases, and keeps the worktree.
 
 A non-zero exit that still returns readable findings counts as a run.
@@ -106,7 +106,7 @@ If you don't have a wiki, omit `wiki_root` from the orchestrator prompt and the 
 
 ### Post-land command
 
-Read from the first of `CLAUDE.md` and the landed `AGENTS.md` that holds a `## Post-land command` section. That file is the only one read. Fence lines do not count. The section is exactly one non-blank line. spec-land runs it in the main checkout only when that checkout is clean, on the default branch, and holds the landed commit after cleanup's fast-forward. A section with more lines is skipped with a warning.
+Read from the first of `CLAUDE.md` and the landed `AGENTS.md` that holds a `## Post-land command` section. That file is the only one read. Fence lines do not count. The section is exactly one non-blank line. spec-land runs it in the main checkout only when that checkout is on the default branch, and holds the landed commit after cleanup's fast-forward. A section with more lines is skipped with a warning.
 
 ```markdown
 ## Post-land command
@@ -137,6 +137,88 @@ A project may gitignore `docs/specs/`. The lifecycle still runs: the skills reso
 spec-brief, spec-tickets, ship-spec, spec-land, and spec-close read the issue tracker. spec-cycle does not read the ticket; the brief is its only statement of the ticket. ship-spec and spec-land are the two that move a ticket's state, both through `skills/ship-spec/states.json`. Configure the tracker connection per your host's docs.
 
 `/ship-spec` flips a ticket to a review-equivalent state after PR open. The skill reads the installed `states.json` and uses the `review_state_id` field for the project. If your project isn't in `states.json` or has no `review_state_id`, the skill skips the flip and reports the available state names so you can update manually. `/spec-land` moves the ticket to Done or Post-merge Checklists from the same file; `skills/spec-land/scripts/land_check.py` holds the routing rule. With no entry for the project, or no state id for the target, it moves nothing and prints the manual steps. To add a new project, call the tracker's state-list capability for the project and add an entry to `states.json`.
+
+## Executors
+
+`skills/ship-spec/states.json` may carry an `executors` object with two roles, `build` and `gate`. A top-level `executors` applies to every project. A project's entry may carry its own, and for each role the project's value wins. A value is a name you write, with a model after it when you want one (`"codex gpt-6.2-astra"`). It is passed on as written to your host's delegation tool, or to the executor's command-line tool when the host has none. The skills never write a model or effort setting anywhere.
+
+With a builder set, `/ship-spec` cuts the worktree, hands the implementation to the builder, then runs the tests, the review, the commit, the pull request and the tracker update itself. With a gate set, the gate's review of the diff against the spec is the review gate, and the project's review command, when the session can run it, also runs as a bloat check. A build that came from a builder is always reviewed: with no gate and no review command, the run stops before the commit. With a builder set, `/spec-cycle` and `/spec-tickets` also start the next stage with `--unattended` when they end clean, so a green spec reaches an open pull request with no reply from you.
+
+The file in this repository ships with one fleet's default: `grok` builds and `codex gpt-6.2-astra` gates. If you copy the file, change those two values to executors your host can reach, or remove the key. A configured executor the host cannot reach stops the run and names it; nothing falls back to the session or to another executor. Removing `executors`, or a missing or invalid file, restores the earlier behaviour: the session runs every stage and stops between them. In a project's entry, an empty string for a role turns that role off for that project.
+
+One line in your own words holds the chain or names a different executor for that run. It can follow the path in the invocation (`/spec-cycle docs/specs/TODO/PROJ-1.brief.md hold after the spec`) or arrive as a message while the run is going. Nothing is written to `states.json`.
+
+## Lifecycle loop
+
+`/lifecycle-loop` is the scheduled tick. The installed skill files are the same on every repo and every machine. What differs is the gitignored repo file, the gitignored machine file, and that prefix's entry in the installed `states.json`. Builder and gate come from `executors` in that file, not from the repo file. State ids stay in `states.json`. The tick reads the installed copy, `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json`, not a copy in the target repo.
+
+Run one schedule per repo, on one machine. Two checkouts of the same repo do not share a lock. The tick never deletes a lock it did not acquire in that invocation.
+
+### Local files
+
+`<repo>/.claude/lifecycle-loop.json` holds the dials. The checkout must ignore `.claude/` before the first tick (`git check-ignore` has to succeed). The tick does not edit `.gitignore`. There is no default for a missing key.
+
+Required keys: `tracker_prefix`, `github_repo`, `intake_label`, `needs_operator_label`, `groomed_label`, `pr_label`, `parked_label`, `pr_cap` (integer at least 1), `ask_cap` (integer at least 1), `public` (boolean), `operator_name` (non-empty string), `never_do` (list of strings, may be empty), `test_commands` (non-empty list of `{package, command}`), `default_branch`, `ready_states` (non-empty list of state names), `claim_state`, `review_state`, `post_merge_state`, `schedule_id`, `queue_model`. When `public` is true, `client_names` is required and is a list of strings, which may be empty. Optional: `merge_preconditions`, one shell command.
+
+`pr_cap` counts open pull requests, parked ones included. `queue_model` is the strong model the operator-queue thread is launched on. Nothing checks that model, or its family, at run time. `never_do` adds classes the groomer will not mark ready. It cannot remove the fixed core the skill names.
+
+`pr_cap` and `ask_cap` below are examples you replace. The acceptance repos use 3 for `pr_cap`, because that cap is 3. `ask_cap` 12 is an example only. The state names are examples you replace with names from your tracker. The prefix is `PROJ` and the repo is `example/example`.
+
+```json
+{
+  "tracker_prefix": "PROJ",
+  "github_repo": "example/example",
+  "intake_label": "loop-intake",
+  "needs_operator_label": "needs-operator",
+  "groomed_label": "groomed",
+  "pr_label": "loop-pr",
+  "parked_label": "parked",
+  "pr_cap": 3,
+  "ask_cap": 12,
+  "public": true,
+  "client_names": [],
+  "operator_name": "the operator",
+  "never_do": [],
+  "test_commands": [
+    {"package": "example", "command": "python -m unittest discover -s tests -p \"test_*.py\""}
+  ],
+  "default_branch": "main",
+  "ready_states": ["Todo"],
+  "claim_state": "In Progress",
+  "review_state": "In Review",
+  "post_merge_state": "Post-merge Checklists",
+  "schedule_id": "lifecycle-loop-proj",
+  "queue_model": "the strong model you choose for the second opinion"
+}
+```
+
+The machine file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-host.md`, one per machine, not in a repo. It is one capability-notes file: prose for how this host lists threads, reads a thread, launches a thread, resumes a thread, interrupts a thread, reads the pending-request count, sets a schedule interval, runs a schedule now, lists schedules, and how the tracker lists, retrieves, comments, updates state, and updates labels, and how the pull-request host lists, views, opens a pull request, comments, labels, sets a commit status, and merges. Include a shell note where the shell will not load a signed script. No required headings and no admission test. Also give the voice answer-prefix line, the question-prefix line, and the voice log path. A missing file stops the tick. A missing mapping stops only that capability.
+
+The pause file is `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/lifecycle-loop-usage-pause`, one per machine. Every repo on that machine reads it. A body that is one integer unix time in the future rests the build lane. A time in the past leaves the lane open. The tick never deletes the file and never disables a schedule because of it. Grooming and gating do not read it.
+
+The waiting file is `<repo>/.claude/lifecycle-loop-waiting`. The skill writes it while a resting tick is at the pull-request cap or the ask cap, and removes it otherwise. The skill does not place a call because the file exists.
+
+### Cutover
+
+Do this in order. The new tick never reads the old prompt files.
+
+1. Install the skill.
+2. Write the repo file.
+3. Confirm `git check-ignore -q --no-index -- <repo>/.claude` exits 0. A repo may track a few files under an ignored `.claude/`; the check asks the ignore rules, not the index.
+4. Read the tick procedure against the repo's live tracker state before you create the schedule: which tickets sit in the claim and review states, which of them carry the intake label or the needs-operator label, and which open pull requests carry `pr_label`. Tickets that carry neither label are not the loop's and stay untouched.
+5. Disable the old schedule.
+6. Wait until no thread whose title is the old loop's title is running or waiting.
+7. Remove a leftover `lifecycle-loop.lock` directory only while that schedule is stopped.
+8. Relabel each open pull request: add `pr_label`. Do this after the old schedule is disabled and before the new schedule is created. Until you add `pr_label`, the new tick does not see that pull request, so it does not gate it or move its ticket. Open pull requests keep the old label until you add `pr_label`.
+9. Create the new schedule.
+
+One schedule per repo. Creating the new schedule while the old one is still enabled double-ticks. Removing the lock while a schedule is running drops the claim mutex.
+
+### Missing project
+
+The tick stops, launching nothing and writing nothing in the tracker, when `tracker_prefix` is not a key in the installed `states.json`, when that value has no `states` object, or when a configured state name other than `post_merge_state` is not in that object. The log names the missing prefix or the missing state name. A missing `post_merge_state` is not this failure: a merged pull request that still has an unchecked line moves to Done.
+
+Add the entry from the tracker's state list before the first tick on that prefix. Do not invent a state id. The Plane section above is the same instruction: call the tracker's state-list capability and add the entry. This repository does not ship a new project entry for you.
 
 ## Default branch
 

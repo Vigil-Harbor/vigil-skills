@@ -47,10 +47,11 @@ class TestLint(unittest.TestCase):
 
     def test_shipped_skills_clean(self):
         # Regression for VHS-18: lint runs clean (zero ERRORs) against the shipped skills; VHS-51: and zero WARNs
+        # Regression for VHS-116: the shipped-skill count includes lifecycle-loop.
         skills = sorted((REPO_ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(
-            len(skills), 13,
-            f"expected the 13 currently-shipped skills, including spec-land, key-rotation and design-loop (talaria retired 2026-10-11); found {len(skills)} — "
+            len(skills), 14,
+            f"expected the 14 currently-shipped skills, including spec-land, key-rotation, design-loop and lifecycle-loop (talaria retired 2026-10-11); found {len(skills)} — "
             f"if you added a skill, bump this count after confirming it lints clean "
             f"(deliberate inventory tripwire, not a clean-run check)",
         )
