@@ -91,7 +91,7 @@ Facts are the agent's job. One fact gets one dispatch, and question type is the 
 
 **Per-fact rule.** A question about what execution does needs a run, even when it names a path or a file in the tree states the result. A question about what a named file's text says gets an exploration. A person's intent or a preference gets no dispatch. A run needs the network when the answer requires an outbound connection; when that is unclear, it needs the network.
 
-**Exploration.** For a code-text fact, dispatch a read-restricted exploration agent on the strongest available model (Claude Code: the `Explore` subagent type with an Opus model override, or the equivalent narrowest read-only agent class in your host) — never a general-purpose agent. Instruct it to answer with `path:line` evidence only, make no mutations, stay within the paths the question names, and return `not found` rather than search exhaustively. With no agent class that withholds the file-edit tools, render the fact as an `ℹ️` request instead.
+**Exploration.** For a code-text fact, dispatch a read-restricted exploration agent on its default model (Claude Code: the `Explore` subagent type, or the equivalent narrowest read-only agent class in your host) — never a general-purpose agent. Instruct it to answer with `path:line` evidence only, make no mutations, stay within the paths the question names, and return `not found` rather than search exhaustively. With no agent class that withholds the file-edit tools, render the fact as an `ℹ️` request instead.
 
 **Sandboxed run.** A class qualifies as a sandbox only when its own text, read in this session, names the invocation that makes the host enforce a read-only filesystem, and the dispatch uses that invocation. A prompt-only "do not write" does not qualify. With no qualifying class, a run-time fact is an `ℹ️` request, never a write-capable dispatch. The run prompt binds the run to the working tree, forbids opening `.env`, `*.pem`, `credentials*` and `*.key`, states the host's timeout bound where it has one, asks for one command with its exit code and output capped at 4,096 bytes per stream, and says that a fact needing a write returns `needs write` instead. No credential, parent environment, or path of a real credential file enters a run prompt. A host-enforced read-only sandbox cannot write; if the host or sandbox status reports a write anyway, stop using that sandbox for this interview and treat its facts as unverified.
 
@@ -198,6 +198,6 @@ Writes a file; edits a spec or brief; dispatches a write-capable agent; invokes 
 
 ## Tool-use notes
 
-- The read-restricted exploration agent (Claude Code: `Explore`, with an Opus model override), for a code-text fact.
+- The read-restricted exploration agent (Claude Code: `Explore`), for a code-text fact.
 - A host-enforced read-only sandboxed run, for a fact that needs a run.
 - Read and Grep, for paths the caller supplied in `seed`. Nothing else.
