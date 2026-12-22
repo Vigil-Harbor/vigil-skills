@@ -238,6 +238,26 @@ class ResolveModelTests(unittest.TestCase):
         self.assertEqual(b["family"], "grok")
         self.assertEqual(a["family"], b["family"])
 
+    def test_family_keeps_stem_when_stem_is_also_a_provider_id(self):
+        # Regression for VHS-123: dropping every provider-id segment must not empty the family.
+        data = {
+            "providers": [
+                {
+                    "id": "cursor",
+                    "canRun": True,
+                    "models": [{"id": "cursor-grok-4.7", "effort": ["high"]}],
+                },
+                {
+                    "id": "grok",
+                    "canRun": True,
+                    "models": [{"id": "other-1.0", "effort": ["high"]}],
+                },
+            ],
+        }
+        parsed = self.ok("cursor grok high", catalog=data)
+        self.assertEqual(parsed["model"], "cursor-grok-4.7")
+        self.assertEqual(parsed["family"], "grok")
+
     def test_provider_id_grok_with_model_grok(self):
         data = {
             "providers": [{
@@ -275,6 +295,12 @@ class ResolveModelTests(unittest.TestCase):
             capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stderr, "rejected name\n")
+        missing = subprocess.run(
+            [sys.executable, str(SCRIPT), "--catalog"],
+            capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(missing.returncode, 2)
+        self.assertEqual(missing.stdout, "")
+        self.assertEqual(missing.stderr, "rejected name\n")
 
     def test_default_ignores_value(self):
         result = self.run_cli("--default", "--value", "nope",

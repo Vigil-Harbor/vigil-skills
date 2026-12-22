@@ -177,15 +177,14 @@ def _line_stem_on_can_run(catalog: dict, token: str) -> bool:
 
 def _family(catalog: dict, model_id: str) -> str:
     parts = _segments(model_id)
-    kept = [part for part in parts if not _ONLY_DIGITS.match(part)]
+    remaining = [part for part in parts if not _ONLY_DIGITS.match(part)]
     provider_ids = {pid.lower() for pid in _provider_ids(catalog)}
-    remaining = []
-    for i, part in enumerate(kept):
-        if part.lower() in provider_ids:
-            others = [p for j, p in enumerate(kept) if j != i]
-            if others:
-                continue
-        remaining.append(part)
+    index = 0
+    while index < len(remaining):
+        if remaining[index].lower() in provider_ids and len(remaining) > 1:
+            del remaining[index]
+            continue
+        index += 1
     if not remaining:
         raise _Fail(1, "family unresolved")
     return remaining[0].lower()
@@ -368,8 +367,13 @@ def resolve_default(catalog: dict) -> tuple[str, str, str, str]:
     return _emit(catalog, model["id"], model["effort"], "none", "none")
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise _Fail(2, "rejected name")
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="resolve_model.py", add_help=False)
+    parser = _Parser(prog="resolve_model.py", add_help=False)
     parser.add_argument("--catalog")
     parser.add_argument("--value")
     parser.add_argument("--default", action="store_true")
