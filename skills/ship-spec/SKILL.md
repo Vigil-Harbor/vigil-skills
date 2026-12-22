@@ -38,7 +38,7 @@ Before any worktree work. Set each script's path and interpreter in the same she
 
 **Sections.** Halt, naming the heading, when no unfenced line is exactly `## Done when`, and the same for `## Test plan`. A fence opens on three or more backticks or tildes and closes on the same character at least as long.
 
-**Tier.** Ignore fenced lines and lines prefixed `> `. The first remaining line that starts with `**Tier:**` (case-insensitive) wins. A second warns `tier: multiple Tier lines in the spec — using first`. Trim and lowercase the value. `small`, `big`, and `irreversible` are the tier. Any other value warns `tier: malformed (<value>) — using big`. No label line is `big`. Do not read the brief. Do not halt on the tier.
+**Tier.** Ignore fenced lines and lines prefixed `> `. The first remaining line that, after leading indentation, starts with `**Tier:**` (case-insensitive) wins. A second warns `tier: multiple Tier lines in the spec — using first`. Trim and lowercase the value. `small`, `big`, and `irreversible` are the tier. Any other value warns `tier: malformed (<value>) — using big`. No label line is `big`. Do not read the brief. Do not halt on the tier.
 
 ```bash
 VERDICT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/spec-cycle/scripts/verdict_marker.py"

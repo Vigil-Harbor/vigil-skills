@@ -198,6 +198,18 @@ class ResolveModelTests(unittest.TestCase):
         # model text and the two-token value matches no pin, stale pin, or line.
         self.expect_fail("cursor grok fast", 1, "no match")
 
+    def test_non_ascii_digit_is_not_a_stale_pin(self):
+        # Regression for VHS-123: a stale pin requires an ASCII digit.
+        self.expect_fail("grok\u00b2", 1, "no match")
+
+    def test_invalid_utf8_catalog_exits_2(self):
+        # Regression for VHS-123: undecodable catalog bytes are rejected name.
+        self.catalog_path.write_bytes(b"\xff\xfe not utf8")
+        result = self.run_cli("--value", "grok")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "rejected name\n")
+
     def test_invalid_catalog_json_exits_2(self):
         self.catalog_path.write_text("{", encoding="utf-8")
         result = self.run_cli("--value", "grok")

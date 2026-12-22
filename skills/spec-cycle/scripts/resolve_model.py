@@ -69,10 +69,14 @@ def _cmp_version(left: tuple[int, ...], right: tuple[int, ...]) -> int:
     return 0
 
 
+def _has_ascii_digit(text: str) -> bool:
+    return any("0" <= ch <= "9" for ch in text)
+
+
 def _load_catalog(path: str) -> dict:
     try:
         raw = Path(path).read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         raise _Fail(2, "rejected name")
     try:
         data = json.loads(raw)
@@ -164,7 +168,7 @@ def _stem_matches(model_id: str, stem: str) -> bool:
 
 
 def _line_stem_on_can_run(catalog: dict, token: str) -> bool:
-    if any(ch.isdigit() for ch in token):
+    if _has_ascii_digit(token):
         return False
     for provider in catalog["providers"]:
         if not provider["canRun"]:
@@ -253,7 +257,7 @@ def _resolve_stale(catalog: dict, model_text: str, requested: str):
     prefix, rest = _prefix_and_rest(catalog, tokens)
     selector_tokens = rest if prefix is not None else tokens
     selector = " ".join(selector_tokens)
-    if not any(ch.isdigit() for ch in selector):
+    if not _has_ascii_digit(selector):
         return None
     if _listed(catalog, selector):
         return None
@@ -269,7 +273,7 @@ def _resolve_bare_provider(catalog: dict, model_text: str, requested: str):
     if len(tokens) != 1:
         return None
     token = tokens[0]
-    if any(ch.isdigit() for ch in token):
+    if _has_ascii_digit(token):
         return None
     provider = _find_provider(catalog, token)
     if provider is None:
@@ -299,7 +303,7 @@ def _resolve_line(catalog: dict, model_text: str, requested: str):
         stem = rest[0]
         provider = _find_provider(catalog, prefix)
         search = [provider] if provider is not None else []
-    if any(ch.isdigit() for ch in stem):
+    if _has_ascii_digit(stem):
         return None
     matches = []
     for provider in search:

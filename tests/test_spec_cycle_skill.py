@@ -35,7 +35,7 @@ class TestSkill(unittest.TestCase):
 
     def test_skill_word_budget(self):
         # Regression for VHS-115: no growth past the 2026-11-22 count. The VHS-90 target is about 6,300.
-        self.assertLessEqual(len(read(SKILL).split()), 7052)
+        self.assertLessEqual(len(read(SKILL).split()), 7020)
 
     def test_contract_phrases_present(self):
         text = read(SKILL)
