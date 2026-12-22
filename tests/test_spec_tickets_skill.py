@@ -182,7 +182,7 @@ class TestChain(unittest.TestCase):
     def test_docs_carry_executors(self):
         # Regression for VHS-54: the setting, its removal and the boundary are documented.
         for path, phrases in (
-                (CUSTOMIZING, ("## Executors", "two roles, `build` and `gate`",
+                (CUSTOMIZING, ("## Executors", "four roles, `build`, `gate`, `spec` and `review`",
                                "or remove the key", "restores the earlier behaviour",
                                "nothing falls back to the session")),
                 (AGENTS_MD, ("**Executors.**",

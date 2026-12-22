@@ -16,11 +16,11 @@ requires:
 /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]
 ```
 
-Default runs Phases 0–7. `--build-only` runs Phases 0–3 and stops before Phase 3b: no review, commit, push, PR, SHA marker, or tracker write. `--from-review` runs Phase 0, the worktree check, then Phases 3–7, and skips Phases 1 and 2. Both mode flags, `--from-review` with no path, or any other flag halts with `Usage: /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]` and writes nothing. `--build-only` takes no path.
+Default runs Phases 0–7. `--build-only` runs Phases 0–3 and stops before Phase 3b. `--from-review` runs Phase 0, the worktree check, then Phases 3–7, and skips Phases 1 and 2. Both mode flags, `--from-review` with no path, or any other flag halts with `Usage: /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]` and writes nothing. `--build-only` takes no path.
 
 A host that cannot wait prints the prompt and stops. It does not commit, roll the branch back, or delete, reuse, or rename a branch or worktree, and it does not take a numbered option whose text does one of those. Every stop ends on one `Next:` line, a command or a question, printed before a recorded stop's line.
 
-`--unattended` goes with any mode and makes the run that host. Any halt or stop short of the mode's end, except a usage halt, is then a recorded stop: comment `UNATTENDED STOP: <TICKET-ID> · ship-spec · <reason>` on the ticket when exactly one connected issue tracker resolves the id (never under `--build-only`; a failed comment prints `stop comment NOT posted: <error>`), then print the `UNATTENDED STOP` line last. `<reason>` is the halt's own line; a missing id reads `no ticket`. Flagged, a step the spec's own words give to the operator (an `operator step`; a deploy, a secret to mint, a provider console) is left undone and is no stop: Phase 5 lists every such step as `- [ ] Operator: <step>`. A flagged `--build-only` also prints those lines, and its `--from-review` command with `--unattended`. Any other spec step the run cannot do is a recorded stop; never give the operator a step on your own judgment.
+`--unattended` goes with any mode and makes the run that host. Any halt or stop short of the mode's end, except a usage halt, is then a recorded stop: comment `UNATTENDED STOP: <TICKET-ID> · ship-spec · <reason>` on the ticket when exactly one connected issue tracker resolves the id (never under `--build-only`; a failed comment prints `stop comment NOT posted: <error>`), then print the `UNATTENDED STOP` line last. `<reason>` is the halt's own line; a missing id reads `no ticket`. Flagged, a step the spec's own words give to the operator is left undone and is no stop: Phase 5 lists every such step as `- [ ] Operator: <step>`. A flagged `--build-only` also prints those lines, and its `--from-review` command with `--unattended`. Any other spec step the run cannot do is a recorded stop; never give the operator a step on your own judgment.
 
 ## Modes
 
@@ -28,20 +28,21 @@ A host that cannot wait prints the prompt and stops. It does not commit, roll th
 
 **Start-at-review.** After Phase 0, before Phase 3, check the path against that porcelain list. The argument must be a later `worktree` record: a linked worktree of this repository, not the primary checkout. Resolve both to absolute paths, strip a trailing separator, treat slashes alike, and on Windows compare case-insensitively. Print both strings on failure. Its `branch` line must be `refs/heads/<name>`, and `<name>` must not equal the default branch from step 5. When a requirement fails, stop, do not commit, and name it. If `<name>` lacks the lowercased ticket id, warn, naming both, and continue; flagged, halt.
 
-Phases 3–7 use that worktree as cwd. The branch is `git -C <path> branch --show-current`. The spec stays the absolute path from Phase 0. After the check and before Phase 3, `git fetch origin <default-branch>`. A failed fetch, or a missing `origin/<default-branch>`, stops before Phase 3 and commits nothing.
+Phases 3–7 use that worktree as cwd. The spec stays the absolute path from Phase 0. After the check and before Phase 3, `git fetch origin <default-branch>`. A failed fetch, or a missing `origin/<default-branch>`, stops before Phase 3 and commits nothing.
 
 ## Phase 0 — Preflight
 
 Before any worktree work. Set each script's path and interpreter in the same shell call as the command.
 
-**Paths.** Primary checkout: the first `worktree` record of `git worktree list --porcelain`. Spec and marker are absolute paths under it. With forward slashes, the spec path must end in `docs/specs/TODO/<TICKET-ID>.spec.md`. The ticket id is that filename minus `.spec.md`, uppercased, matching `^[A-Z][A-Z0-9]*-[0-9]+$`. Halt if the file is missing, the path does not end that way, or the id does not match. Marker: `<primary>/docs/specs/TODO/<TICKET-ID>.reviews/verdict.md`.
+**Paths.** Primary checkout: the first `worktree` record of `git worktree list --porcelain`. Spec and marker are absolute paths under it. The spec path must end in `docs/specs/TODO/<TICKET-ID>.spec.md`. The ticket id matches `^[A-Z][A-Z0-9]*-[0-9]+$`. Halt if the file is missing, the path does not end that way, or the id does not match. Marker: `<primary>/docs/specs/TODO/<TICKET-ID>.reviews/verdict.md`.
 
-**Sections.** Halt, naming the heading, when no unfenced line is, after at most three spaces, exactly `## Done when`, and the same for `## Test plan`. A fence is a line of three or more backticks or tildes, not prefixed `> `; it opens only when none is open and closes on the same character at least as long.
+**Sections.** Halt, naming the heading, when no unfenced line is exactly `## Done when`, and the same for `## Test plan`. A fence opens on three or more backticks or tildes and closes on the same character at least as long.
 
-**Tier.** Ignore fenced lines and lines prefixed `> `. The first remaining line that, after indentation, starts with `**Tier:**` (case-insensitive) wins. A second warns `tier: multiple Tier lines in the spec — using first`. Trim and lowercase the value. `small`, `big`, and `irreversible` are the tier. Any other value, including empty, warns `tier: malformed (<value>) — using big` and the tier is `big`. No label line is `big`, with no warning. Do not read the brief. Do not halt on the tier.
+**Tier.** Ignore fenced lines and lines prefixed `> `. The first remaining line that starts with `**Tier:**` (case-insensitive) wins. A second warns `tier: multiple Tier lines in the spec — using first`. `small`, `big`, and `irreversible` are the tier. Any other value warns `tier: malformed (<value>) — using big`. No label line is `big`. Do not read the brief. Do not halt on the tier.
 
 ```bash
 VERDICT="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/spec-cycle/scripts/verdict_marker.py"
+RESOLVE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/spec-cycle/scripts/resolve_model.py"
 command -v python3 >/dev/null 2>&1 && python3 -c '' >/dev/null 2>&1 && PY=python3 || PY=python
 "$PY" "$VERDICT" read --ticket <TICKET-ID> --marker <absolute-marker> --spec <absolute-spec> --spec-tier <spec tier>
 ```
@@ -72,7 +73,7 @@ git remote show origin | sed -n '/HEAD branch/s/.*: //p'
 ```
 
 6. `gh auth status`. Halt if it fails.
-7. **states.json.** Read `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json"`. Not the copy in the target repo. A missing, unreadable, or invalid file, or a prefix that is not a key: warn and skip Phase 6. Its `executors` name `build` and `gate`: for each, the prefix entry's value if present, else the top-level one. Anything but a non-empty string, and a name for this session, is none. The operator's line (words after the flags, or a message during the run) can replace either for this run. A run that a **Chain** started halts unless the verdict is `green` and a builder resolved.
+7. **states.json.** Read `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json"`. Not the copy in the target repo. A missing, unreadable, or invalid file, or a prefix that is not a key: warn and skip Phase 6. Its `executors` name `build` and `gate`: for each, the prefix entry's value if present, else the top-level one. Anything but a non-empty string, and a name for this session, is none. An empty string is off; do not call the resolver for an empty value. The operator's line (words after the flags, or a message during the run) can replace either for this run. Resolve each non-empty `build` and `gate` through `$RESOLVE`. Fill a catalog from the host model list; if it cannot, stop with `<role>: model list not visible`. A missing `$RESOLVE` stops with `script missing — run python sync.py install`. Print `resolved <role>: <id>`. Any exit other than 0 stops, names the role and the value, and does not try another model. A run that a **Chain** started halts unless the verdict is `green` and a builder resolved.
 
 One preflight line: verdict state (and, for green, its kind), tier, mode (`default`, `build-only`, or `from-review`), and each executor when configured.
 
@@ -92,13 +93,13 @@ Exit 0 is `ignored`. Exit 1 is `not-ignored`. Any other exit, or a command that 
 In Phase 4, before `git commit`, place only a file this invocation wrote:
 
 - `not-ignored`: `git add <path>` in the worktree.
-- `ignored`: do not `git add` it, and do not `git add -f`. Copy to `<dest>`, which is `<primary>/docs/specs/TODO/<file>`. First, `git -C <primary> ls-files --error-unmatch -- <dest>`, stderr discarded, captured the same way. Exit 0 (tracked): print both paths and stop before the commit. Exit 1: create parents if needed, write a temp file in that directory, and replace the destination even when an older untracked file is there. A failed replace stops and leaves the previous bytes. Any other exit, or a failed copy: print the paths and stop. Leave the worktree copy.
+- `ignored`: do not `git add` it, and do not `git add -f`. Copy to `<dest>`, which is `<primary>/docs/specs/TODO/<file>`. First, `git -C <primary> ls-files --error-unmatch -- <dest>`. Exit 0 (tracked): print both paths and stop before the commit. Exit 1: create parents if needed, write a temp file, and replace the destination. A failed replace stops and leaves the previous bytes. Any other exit, or a failed copy: print the paths and stop. Leave the worktree copy.
 
 The suffix, once, is ` (kept locally at docs/specs/TODO/<file>; not in this commit)`. Append it only when this invocation wrote that file and the held result is `ignored`.
 
 ## Phase 1 — Worktree
 
-The primary checkout changes only when the artifact rule copies an ignored artifact; git does not track that copy, and no other git state in the primary checkout changes.
+The primary checkout changes only when the artifact rule copies an ignored artifact; git does not track that copy.
 
 1. Branch `<type>/<ticket-id-lower>-<slug>`. `<type>` is `fix`, `feat`, or `chore`; if unsure, ask, or with `--unattended` use `chore`. `<slug>` is 3–5 lowercase hyphenated words.
 2. Path `<project-root>/../<TICKET-ID>-worktree`.
@@ -116,7 +117,7 @@ Later phases use the worktree as cwd. The spec stays the absolute path from Phas
 
 Implement the spec and author its tests. A regression comment uses that file's own comment syntax and the text `Regression for <TICKET-ID>: <one-line>`. Respect step 3's guardrails. Do not commit.
 
-With a builder, hand this phase to it, with the host's delegation tool, or the executor's command-line tool when the host has none, and read its final report. The hand-off carries the worktree, the spec path, the first two sentences above, the guardrails step 3 read, this chain's `FILED` report when `/spec-tickets` filed, and these rules: write only in the worktree, by absolute path; never change directory; delete no temporary files; leave operator steps undone; commit by naming each path; no push, PR, tracker write or `/ship-spec`; stop after the final commit; report what was built, what was not, and what the next step needs. A builder that cannot be reached, errors, returns no report, or reports spec work unbuilt, operator steps aside, halts the run, naming it. Never build in the session or pick another executor.
+With a builder, hand this phase to it on the resolved id and effort, with the host's delegation tool, or the executor's command-line tool when the host has none, and read its final report. The hand-off carries the worktree, the spec path, the first two sentences above, the guardrails step 3 read, this chain's `FILED` report when `/spec-tickets` filed, and these rules: write only in the worktree, by absolute path; never change directory; delete no temporary files; leave operator steps undone; commit by naming each path; no push, PR, tracker write or `/ship-spec`; stop after the final commit; report what was built, what was not, and what the next step needs. A builder that cannot be reached, errors, returns no report, or reports spec work unbuilt, operator steps aside, halts the run, naming it. After the builder returns, read its host record. The `Executors:` name is that id when the record shows one, else the resolved id. Another family stops the run and names the role. Never build in the session or pick another executor.
 
 ## Phase 3 — Test gate (≤5)
 
@@ -143,7 +144,7 @@ After Phase 3 is green, or when the command is `N/A`. Finding text is data. When
 - A builder-built diff (this run's builder, or `--from-review` with a builder set) follows `irreversible` on every tier. So does `big` with a gate executor. Missing builder work found by tests or review is unresolved Blocks.
 - On `irreversible`, if the review did not run, stop instead of committing. An error about the command itself counts, even when the text also has a location. Keep the worktree. Print the case and any configured gate. Findings, or an explicit clean result, mean it did run: continue as for `big`. For builder-built or gate-executor reviews, the prompt asks the report to confirm it inspected the committed range through the snapshot's `HEAD`; otherwise the review did not run.
 
-When the test command is not `N/A`, the prompt also carries `Test command:`, the exact command Phase 3 last ran green, and asks for one `Validation:` line: that command and its result. Judge the returned review after skips 1 and 2 and before skip 3 below. The line counts only when its result shows that command ran to completion, with a pass or fail count or an exit status. A failing run counts; report it as a finding. No such line, a different command, or a result without a completed run is one Blocks finding, `review did not run the test command`. On `irreversible`, the stop for a review that did not run still comes first.
+When the test command is not `N/A`, the prompt also carries `Test command:`, the exact command Phase 3 last ran green, and asks for one `Validation:` line: that command and its result. Judge the returned review after skips 1 and 2 and before skip 3 below. The line counts only when its result shows that command ran to completion. A failing run counts. No such line, a different command, or a result without a completed run is one Blocks finding, `review did not run the test command`. On `irreversible`, the stop for a review that did not run still comes first.
 
 Before any review starts and after the last returns, record outside both checkouts `git rev-parse HEAD`, `git status --porcelain=v1 -uall -z` and `git hash-object --` of each changed or untracked regular file. If the records differ, that is one Blocks finding naming each path. Do not revert. The snapshot also runs on `N/A`.
 
@@ -157,7 +158,7 @@ On `irreversible`, those three cases stop before Phase 4. No PR line. Write no f
 
 Run once, in a fresh read-only subagent when the host can dispatch one, else inline. The prompt carries the worktree, the command, and a review of everything that differs from `origin/<default-branch>`, including untracked files. Include `origin/<default-branch>...HEAD`. It also carries the spec path, that `docs/specs/TODO/<TICKET-ID>.*` is out of scope, and three rules: findings only, edit nothing, change no git state. It does not receive the implementer's reasoning.
 
-With a gate executor, it stands in for the command throughout this phase: hand it that prompt, without the command, as Phase 2 hands off, asking for a review of the diff against the spec. A declared, available command still runs once as above, without `Test command:`, as a bloat check: its findings join the gate's but never count as the review running, and its absence or failure is neither a skip nor a stop.
+With a gate executor, it stands in for the command throughout this phase: hand it that prompt, without the command, as Phase 2 hands off, on the resolved id and effort, asking for a review of the diff against the spec. After it returns, read its host record the same way as the builder. A declared, available command still runs once as above, without `Test command:`, as a bloat check: its findings join the gate's but never count as the review running, and its absence or failure is neither a skip nor a stop.
 
 | Group | Labels |
 |---|---|
@@ -169,7 +170,7 @@ No matching label, or no label, is Fix or record. No location or no problem stat
 
 Veto, then act. Check invariants in `CLAUDE.md` and `AGENTS.md`, and test pins, before a fix. Do not apply two fixes that break each other. Blocks is never declined: vetoed, out of scope, contradicted, or inaccurate is unresolved, except a finding the deferral phrase qualifies, which is recorded and is not unresolved. Fix-or-record is applied, or recorded as vetoed, contradicts the spec, outside scope, or inaccurate. Record-only is not acted on. A veto counts as recorded.
 
-The deferral phrase is `defer findings the spec rules out` in the operator's line, on an unattended run only; the rest of that line still names executors as step 7 does. An unresolved Blocks finding qualifies when its disposition quotes text from the spec's `## Out of scope` section, or a section whose heading contains `Decision`, that rules the fix out. No quote, it does not qualify. It never qualifies when it has no location or no problem statement, when the title, the location, or the problem statement shows it touches the fixed core (what a customer or a caller hears or receives, stored data, secrets, production infrastructure), when it is a security finding, when this gate raised it (`review did not run the test command`, a differing before/after snapshot, or missing builder work), or when the reviewer says it could not check it. A location that names a migration, a delete, or a backfill touches that core. A qualifying finding is recorded as `deferred, operator has not seen it: <quote>` and counts as `<d>`, not as `<ov>` or `<un>`.
+The deferral phrase is `defer findings the spec rules out` in the operator's line, on an unattended run only; the rest of that line still names executors as step 7 does. An unresolved Blocks finding qualifies when its disposition quotes text from `## Out of scope` or a heading containing `Decision` that rules the fix out. No quote, it does not qualify. It never qualifies without a location or problem statement, when the title, the location, or the problem statement shows it touches the fixed core, when it is a security finding, when this gate raised it, or when the reviewer could not check it. A location that names a migration, a delete, or a backfill touches that core. A qualifying finding is recorded as `deferred, operator has not seen it: <quote>` and counts as `<d>`, not as `<ov>` or `<un>`.
 
 Unresolved Blocks waits. Nothing is committed until the operator chooses. A host that cannot wait takes 3. A deferred finding is not unresolved: when only deferred findings remain, do not halt: write the review file with each deferred disposition before following the re-enter sentence, and every later write keeps them and the `<d>` count.
 
@@ -220,9 +221,9 @@ Write the message to a temp file outside the worktree, then place the two artifa
 
 `git push -u origin <branch>`. A rejected push halts. Do not force-push. An existing PR: print its URL, do not create another, with `gh pr edit --body-file` append the section below if the body has no `## Test plan`, else, flagged, append there each `- [ ] Operator:` line it lacks, and still post the marker and run Phase 6. Otherwise `gh pr create --title "<type>(<ticket-id-lower>): <one-line>" --body-file <file>`, with that file outside the worktree. `<N>` is the pull number in that URL. If the URL has none, `gh pr view --json number --jq .number` for this branch only. A non-zero create or view, or no integer, halts before the marker and before Phase 6. Do not substitute the ticket's integer.
 
-Body: Summary, Files changed, and `## Test plan`. With a builder or a gate executor, Summary ends `Executors: build <name | session | prebuilt> · gate <name | session | skipped>`, then ` · no bloat check` if none ran. Name what ran: `prebuilt` for a resumed build of unknown builder, `skipped` when no review ran. Test plan has `- [x] <test command> — <N>/<N> pass (full output: docs/specs/TODO/<TICKET-ID>.test-output.txt)`, with the suffix instead of that path when the log is ignored. For `N/A`: `- [x] Tests: N/A — doc-only/ops-only change, no test artifacts produced`. Then the verdict line, the review line, flagged, each `- [ ] Operator: <step>` line, and always `- [ ] Post-merge verification`. No harness trailer unless the host's instructions name one.
+Body: Summary, Files changed, and `## Test plan`. With a builder or a gate executor, Summary ends `Executors: build <name | session | prebuilt> · gate <name | session | skipped>`, then ` · no bloat check` if none ran. Name what ran: host evidence when the record shows an id, else the resolved id; `prebuilt` for a resumed build of unknown builder, `skipped` when no review ran. Test plan has `- [x] <test command> — <N>/<N> pass (full output: docs/specs/TODO/<TICKET-ID>.test-output.txt)`, with the suffix instead of that path when the log is ignored. For `N/A`: `- [x] Tests: N/A — doc-only/ops-only change, no test artifacts produced`. Then the verdict line, the review line, flagged, each `- [ ] Operator: <step>` line, and always `- [ ] Post-merge verification`. No harness trailer unless the host's instructions name one.
 
-**SHA marker.** After the URL is taken, before Phase 6, even when this invocation wrote no review file. `passed` only when this invocation's review file has a line `- Result: ran`. Any other path, including a file left from an earlier run, is `skipped`. `land_check.py` owns the format. Stdin from `/dev/null`:
+**SHA marker.** After the URL is taken, before Phase 6. `passed` only when this invocation's review file has `- Result: ran`. Any other path is `skipped`. `land_check.py` owns the format. Stdin from `/dev/null`:
 
 ```bash
 LAND="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/spec-land/scripts/land_check.py"
@@ -247,7 +248,7 @@ A missing or empty `review_state_id`: warn, print the state names, skip the flip
 
 ## Phase 7 — Summary
 
-Do not remove the worktree. Print the PR URL, spec path, branch, worktree path, one Tests line, one Review line, that `Executors:` line, and the tracker result. When `<d>` is above zero, also print one line per deferred finding, and that line gives the title, the location, and the quote. Omit Tests when the command was `N/A`. An ignored artifact uses the suffix. Point at `/spec-land` after merge (it removes the worktree) and `/spec-close`. End on `Next: /review-pr`, in the worktree. When the marker post did not exit 0, print `SHA marker: NOT posted` and do not claim the record exists.
+Do not remove the worktree. Print the PR URL, spec path, branch, worktree path, one Tests line, one Review line, that `Executors:` line, and the tracker result. When `<d>` is above zero, also print one line per deferred finding, and that line gives the title, the location, and the quote. Omit Tests when the command was `N/A`. An ignored artifact uses the suffix. Point at `/spec-land` after merge and `/spec-close`. End on `Next: /review-pr`, in the worktree. When the marker post did not exit 0, print `SHA marker: NOT posted` and do not claim the record exists.
 
 ## Tool-use notes
 

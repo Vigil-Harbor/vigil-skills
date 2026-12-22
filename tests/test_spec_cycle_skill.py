@@ -35,7 +35,7 @@ class TestSkill(unittest.TestCase):
 
     def test_skill_word_budget(self):
         # Regression for VHS-115: no growth past the 2026-11-22 count. The VHS-90 target is about 6,300.
-        self.assertLessEqual(len(read(SKILL).split()), 7066)
+        self.assertLessEqual(len(read(SKILL).split()), 6952)
 
     def test_contract_phrases_present(self):
         text = read(SKILL)
@@ -115,6 +115,58 @@ class TestSkill(unittest.TestCase):
             with self.subTest(absent=phrase):
                 self.assertNotIn(phrase, text)
 
+    def test_vhs123_phrases(self):
+        # Regression for VHS-123: resolve, hand-off, rest, outside read, and empty-string off.
+        text = read(SKILL)
+        for phrase in (
+                "resolve_model.py",
+                "spec-owner: this session",
+                "review-model:",
+                "outside read: skipped (same family",
+                "this session writes the spec and its own subagents review it",
+                "resting:",
+                "missing, unreadable, or invalid file treats every role as unset",
+                "outside: open",
+                "--round <C>",
+                "outside-gate.txt",
+                "outside-read.md` is missing or unparseable",
+                "missing-sidecar `unverified` counts as a pass",
+                "keep `outside: open` and the numeric `round`",
+                "The parent writes `green` only after `pending` with `outside` `settled` or `skipped` and the green block",
+                "The resume hand-off line without `--unattended`",
+                "`spec` off: this session runs the stage",
+                "`review` off: stop with `review: off`",
+                "`gate` off: skip the outside read",
+                "`build` off: this session builds",
+                "do not call the resolver for an empty value",
+                "outside read: gate family mismatch",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_word_budget_ceilings(self):
+        # Regression for VHS-123: each edited skill and reviewer stays at or under its ceiling.
+        ceilings = {
+            REPO_ROOT / "skills" / "spec-cycle" / "SKILL.md": 7066,
+            REPO_ROOT / "skills" / "ship-spec" / "SKILL.md": 3947,
+            REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md": 4953,
+            REPO_ROOT / "skills" / "lifecycle-loop" / "builder.md": 1781,
+            REPO_ROOT / "agents" / "spec-reviewer-conventions.md": 3468,
+            REPO_ROOT / "agents" / "spec-reviewer-correctness.md": 4411,
+            REPO_ROOT / "agents" / "spec-reviewer-edge-cases.md": 3537,
+            REPO_ROOT / "agents" / "spec-reviewer-scalability.md": 3213,
+        }
+        for path, ceiling in ceilings.items():
+            with self.subTest(path=path.name):
+                self.assertLessEqual(len(read(path).split()), ceiling)
+
+    def test_lifecycle_loop_resolution_ask(self):
+        # Regression for VHS-123: a resolution failure files the missing-executor ask and the tick carries on.
+        text = read(REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md")
+        self.assertIn("file the same ask the missing-executor path already files", text)
+        self.assertIn("catalog cannot be filled", text)
+        self.assertIn("carry on", text)
+
 
 class TestAgents(unittest.TestCase):
 
@@ -135,6 +187,42 @@ class TestAgents(unittest.TestCase):
                 blocks = [block(text, start, end) for text in texts]
                 for path, other in zip(AGENTS[1:], blocks[1:]):
                     self.assertEqual(other, blocks[0], path.name)
+
+    def test_agents_have_no_model_line(self):
+        # Regression for VHS-123: reviewer frontmatter no longer pins a model.
+        for path in AGENTS:
+            text = read(path)
+            front = text.split("---", 2)[1]
+            with self.subTest(agent=path.name):
+                self.assertNotIn("model:", front)
+
+    def test_deferred_disposition_paragraphs_identical(self):
+        texts = [read(path) for path in AGENTS]
+        paras = []
+        for text in texts:
+            i = text.index("A `deferred: D-<n>` disposition")
+            j = text.index("\n\n", i)
+            paras.append(text[i:j])
+        for path, other in zip(AGENTS[1:], paras[1:]):
+            self.assertEqual(other, paras[0], path.name)
+
+    def test_agent_block_new_rules(self):
+        text = read(AGENTS[0])
+        self.assertIn("whatever the Scope label says", text)
+        self.assertIn("A fixed row is absent because the author deleted it", text)
+
+    def test_executor_name_ban(self):
+        # Regression for VHS-123: no executor name in lifecycle-loop or the reviewer files.
+        paths = [
+            REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md",
+            REPO_ROOT / "skills" / "lifecycle-loop" / "builder.md",
+            *AGENTS,
+        ]
+        for path in paths:
+            text = read(path).lower()
+            for name in ("grok", "codex", "gpt-"):
+                with self.subTest(path=path.name, name=name):
+                    self.assertNotIn(name, text)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ Cross-machine skills and subagents for Claude Code. A Plane.so-aware brief → s
 
 - **`/design-loop <surfaces>`** — Redesign a user interface through a designer/reviewer loop. The agent designs in an isolated working copy on synthetic data and proves each round with screenshots and scripted browser checks; an outside reviewer in a fresh context scores design, usability and conventions without being told the target; the loop exits when every score reaches it (default 8 of 10) on the build that will ship. Bundles a reviewer brief template, the score schema, harness guidance, and a stdlib gate script.
 
-**Executors.** `skills/ship-spec/states.json` can name a builder and a gate under `executors`. With a builder set, a green spec carries on through `/spec-tickets` and `/ship-spec` to an open PR without stopping between stages; remove the key to get the stage-by-stage stops back. See `docs/customizing.md`.
+**Executors.** `skills/ship-spec/states.json` can name a builder, a gate, a spec author and reviewers under `executors`. A value is a model line, resolved to one exact id. With a builder set, a green spec carries on through `/spec-tickets` and `/ship-spec` to an open PR without stopping between stages; remove the key to get the stage-by-stage stops back. See `docs/customizing.md`.
 
 `grilling` is the model-invocable interview primitive behind `/grill-me`, `/spec-brief`, and `/spec-cycle`'s red-halt option 4 — not a slash command.
 
