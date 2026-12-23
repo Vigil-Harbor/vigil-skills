@@ -71,7 +71,7 @@ Print one preflight line: `upstream/origin: <ok | behind-N | skipped (<reason>)>
 /spec-cycle <brief-path> this session writes the spec and leaves a green verdict to its caller; review: <the review value, or `sessionDefault`, as written>; hold after the spec cycle, start no next stage [--full] --unattended
 ```
 
-Leave `--unattended` out when the marker is `red`, `pending` or `unreadable`; an unattended run refuses those. The child owns the stage and never hands off. On green it skips the outside read and the green write, and its `Verdict:` line reads `pending — review <id>, resting <lenses>`. When it returns, check **What ran**. If it printed SPEC READY, go on at **Outside read** with that block. Otherwise print the child's last block and stop, recording the stop only if the child did not.
+Leave `--unattended` out when the marker is `red`, `pending` or `unreadable`; an unattended run refuses those. The child owns the stage and never hands off. On green it skips the outside read and the green write, and its `Verdict:` line reads `pending — review <id>, resting <lenses>`. When it returns, check **What ran** for it and its reviewers. If it printed SPEC READY, go on at **Outside read** with that block. Otherwise print the child's last block and stop, recording the stop only if the child did not.
 
 ## Phase 1 — Author v1 spec
 
@@ -212,7 +212,7 @@ Runs when the pass is loop-red, by the rules below. A full pass at `P == round_c
 
 **Grounded apply-findings.** Before embedding a reviewer-supplied count, path, mechanism or API behavior, open the live source and verify it; a report's anchor is a lookup hint, not evidence. Phase 1's ground-truth rules apply to every edit. Where findings target overlapping text, state one intended result and compose them against it; never paste suggested wordings in series into the same text. After editing, re-read every propagation site and every section that consumes the changed decision, resolve contradictions, and hold ground-truth rows for each edited section's claims until the next dispatch.
 
-**Fold policy.** A P2-or-lower finding whose fix would add a rule for a rare or hypothetical path defaults to a `## Deferred (P2+)` line. For a folding P0/P1 the policy limits only the fold's shape: correct the existing text where that is enough, and add a new rule only for a broken contract or a real-harm gap. A fix that corrects existing text, adds no rule, or is a bounded post-green clarification (2g) is not restricted by this policy.
+**Fold policy.** A P2-or-lower finding whose fix would add a rule for a rare or hypothetical path defaults to a `## Deferred (P2+)` line. A folding P0/P1 corrects the existing text where that is enough, and adds a new rule only for a broken contract or a real-harm gap. When a P0/P1 hits a mechanism an earlier fold added or reworked, remove or simplify it (`reworked:`) instead of patching it again, unless the brief requires it.
 
 **Routing.** Route every P0 and P1 to one disposition before editing anything:
 
