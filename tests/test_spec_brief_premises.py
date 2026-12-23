@@ -638,10 +638,10 @@ class CheckPremisesTests(unittest.TestCase):
     # Regression for VHS-134: spec-brief points at the deferred-finding rules and allows the Follow-up write.
     def test_skill_points_at_deferred_finding(self):
         text = SKILL.read_text(encoding="utf-8")
-        self.assertGreaterEqual(text.count("reference/deferred-finding.md"), 2)
         for needle in (
-            "local-only paragraph names one deferred finding",
-            "always read",
+            "always read [`reference/deferred-finding.md`](reference/deferred-finding.md)",
+            "and the one `Follow-up:` value `reference/deferred-finding.md` allows",
+            "local-only paragraph names a deferred finding",
             "cannot be read",
             "after 1-4",
             "vcs-host?",
@@ -656,6 +656,9 @@ class CheckPremisesTests(unittest.TestCase):
         for needle in (
             "one deferred finding",
             "through Write",
+            "ask which; a brief covers one",
+            "under `## Deferred — follow-up required` in the parent spec",
+            "In the prompt's `Recommended:` line, give the parent's tier",
             "That read is allowed",
             "At most 8 parent rules",
             "under `--no-grill` too",
