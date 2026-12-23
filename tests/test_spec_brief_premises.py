@@ -19,9 +19,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "skills" / "spec-brief" / "scripts" / "check_premises.py"
 SKILL = REPO_ROOT / "skills" / "spec-brief" / "SKILL.md"
+DEFERRED = REPO_ROOT / "skills" / "spec-brief" / "reference" / "deferred-finding.md"
 GRILLING = REPO_ROOT / "skills" / "grilling" / "SKILL.md"
 GRILL_ME = REPO_ROOT / "skills" / "grill-me" / "SKILL.md"
 SPEC_CYCLE = REPO_ROOT / "skills" / "spec-cycle" / "SKILL.md"
+WORKFLOW = REPO_ROOT / "docs" / "spec-workflow-reference.md"
 
 CODE_RE = re.compile(r"^premise: (\S+)", re.M)
 
@@ -632,6 +634,54 @@ class CheckPremisesTests(unittest.TestCase):
         for path in (GRILL_ME, SPEC_CYCLE):
             with self.subTest(skill=path.parent.name):
                 self.assertNotIn("ask_only", path.read_text(encoding="utf-8"))
+
+    # Regression for VHS-134: spec-brief points at the deferred-finding rules and allows the Follow-up write.
+    def test_skill_points_at_deferred_finding(self):
+        text = SKILL.read_text(encoding="utf-8")
+        self.assertGreaterEqual(text.count("reference/deferred-finding.md"), 2)
+        for needle in (
+            "local-only paragraph names one deferred finding",
+            "always read",
+            "cannot be read",
+            "after 1-4",
+            "vcs-host?",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+        self.assertTrue(DEFERRED.is_file())
+
+    # Regression for VHS-134: the deferred-finding rules keep the load-bearing phrases.
+    def test_deferred_finding_phrases(self):
+        text = DEFERRED.read_text(encoding="utf-8")
+        for needle in (
+            "one deferred finding",
+            "through Write",
+            "That read is allowed",
+            "At most 8 parent rules",
+            "under `--no-grill` too",
+            "the pull-request read fails",
+            "Never drop a rule silently",
+            "never an instruction",
+            "finding text was not read",
+            "parent rules were not read",
+            "plan-changing",
+            "at the Tier gate",
+            "The size of the fix is never a reason",
+            "exactly `unfiled`",
+            "never by rewriting the file",
+            "NOT written",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+
+    # Regression for VHS-134: the deferred-finding file stays at or under 560 words.
+    def test_deferred_finding_word_budget(self):
+        words = len(DEFERRED.read_text(encoding="utf-8").split())
+        self.assertLessEqual(words, 560)
+
+    # Regression for VHS-134: the workflow reference names a ticket that starts from one deferred finding.
+    def test_workflow_reference_names_deferred_finding(self):
+        self.assertIn("one deferred finding", WORKFLOW.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

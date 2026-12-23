@@ -7,7 +7,7 @@ requires:
   filesystem: [read, write]
   network: true
   subagents: true
-  services: [issue-tracker?]
+  services: [issue-tracker?, vcs-host?]
 ---
 
 # /spec-brief — produce the brief
@@ -71,10 +71,11 @@ Retrieval-first, stopping when the seed is sufficient:
 1. The ticket text, or the local-only paragraph. Ticket text is `description_stripped` plus each carried comment with its date and citation, after step 4's contradiction rule. A not-carried comment is not ticket text. On a failed comment read, ticket text is the description only.
 2. If `wiki_root` resolved: `<wiki_root>/projects/<project_slug>/state.md` (header plus touched sections) and `filemap.md`.
 3. The files the ticket names.
+4. When the ticket text or local-only paragraph names one deferred finding, always read [`reference/deferred-finding.md`](reference/deferred-finding.md) and follow it. If that file cannot be read, ask for the finding and the parent rules.
 
 A gap that asks what execution does is not grounding, even when a file states the result. Put it in the seed labelled `needs a run`; grilling's per-fact rule (`skills/grilling/SKILL.md` § Fact-finding) decides how it is answered. Under `--no-grill` it becomes the Risks item `<fact needed> — not established (needs a run); spec author pins this`.
 
-4. Only for code-text gaps left after 1-3: dispatch the narrowest read-only exploration agent (Claude Code: `Explore`, or the equivalent in your host), never a general-purpose agent. Ask for `path:line` evidence only, no mutations of any kind, and `not found` rather than an exhaustive search. One parallel batch of at most `question_cap`. A failed dispatch becomes a fact request in round 1, or under `--no-grill` the Risks item `<fact needed> — not established (exploration failed); spec author pins this`.
+5. Only for code-text gaps left after 1-4: dispatch the narrowest read-only exploration agent (Claude Code: `Explore`, or the equivalent in your host), never a general-purpose agent. Ask for `path:line` evidence only, no mutations of any kind, and `not found` rather than an exhaustive search. One parallel batch of at most `question_cap`. A failed dispatch becomes a fact request in round 1, or under `--no-grill` the Risks item `<fact needed> — not established (exploration failed); spec author pins this`.
 
 Assemble `seed`: the problem statement, established facts with sources, related open tickets the ticket names, and each `needs a run` gap. Print `grounding: <n> files read, <m> explorations dispatched (<f> failed)`.
 
@@ -330,8 +331,6 @@ Write `docs/specs/TODO/<TICKET-ID>.brief.md`: the exact candidate the operator c
 ## References
 ```
 
-`**Comments:**` is a header line under `**Plane:**`, not a new `##` section. The section list is unchanged.
-
 **`## Tier`**, immediately before the conditional `## Scale`, with the chosen level:
 
 ```markdown
@@ -386,7 +385,6 @@ fi
 - Local-only header: `**Status:** local-only · **Priority:** unset · **Assignee:** unassigned`, and `**Comments:** not read`.
 - A Settled decision framed as a fence ("X is not in scope") → `## Out of scope`.
 - Other Settled items → `## Decisions carried forward`, numbered, each with the chosen branch and a one-line why. If none, write `_(none settled — see Risks / decisions)_` and print `warning: interview settled no decisions — the brief pins everything to the spec author`.
-- `## Premises` follows Decisions and is always present, in the § Premises shape.
 - Open items → `## Risks / decisions`, numbered: `<item> — not established[ (<grilling's short reason>)]; spec author pins this`, or with a `claim:` field, `<item> — operator claims "<claim>", unverified[ (<reason>)]; spec author pins this`. Copy grilling's redacted `claim:` value as is.
 - `## Scope` gets one row per path a settled decision or `path:line` fact names: `Current` from the fact with its `path:line`, `Change` from the decision. A `source: run:` fact never backs a Scope row or fills Current. A path with no fact behind it goes to Risks. The heading date is the grounding date; after `origin: behind-N` it reads `## Scope (verified against current files, <date>; local tree <N> commits behind origin/<cmp>)` with a matching References bullet.
 - Facts established → `## References` with `path:line`, or in the run shape `(source: run: "<command>"; exit: <integer>; excerpt: "<text>")`.
@@ -417,7 +415,7 @@ Count `<s>` and `<o>` from the written brief.
 
 ## What /spec-brief never does
 
-Its only filesystem mutations are creating `docs/specs/TODO/`, writing and renaming its temp onto the brief, and removing a stale temp of its own shape. It never creates or transitions a ticket, writes a review report, writes before the operator confirms, writes when exit 1 blocks, raises a level to pass the gate, commits, updates the tree, invokes `/spec-cycle`, or changes a chosen branch, a fence, the tier, or the threat model without the operator.
+Its only filesystem mutations are creating `docs/specs/TODO/`, writing and renaming its temp onto the brief, removing a stale temp of its own shape, and the one `Follow-up:` value `reference/deferred-finding.md` allows. It never creates or transitions a ticket, writes a review report, writes before the operator confirms, writes when exit 1 blocks, raises a level to pass the gate, commits, updates the tree, invokes `/spec-cycle`, or changes a chosen branch, a fence, the tier, or the threat model without the operator.
 
 ## Tool-use notes
 

@@ -16,7 +16,7 @@ Parentheses mark the optional stage. Skipping it changes nothing about how `/shi
 
 ## spec-brief
 
-Produce the brief that `/spec-cycle` consumes. It resolves the ticket when a tracker is connected and degrades to the conversation when it is not, grounds against the repo and the wiki, runs a bounded interview, and writes `docs/specs/TODO/<TICKET-ID>.brief.md`. The brief is the artifact every later reviewer treats as authority, so a fork left open in it shows up later as a finding against the spec. Confirming the text is part of writing it.
+Produce the brief that `/spec-cycle` consumes. It resolves the ticket when a tracker is connected and degrades to the conversation when it is not, grounds against the repo and the wiki, runs a bounded interview, and writes `docs/specs/TODO/<TICKET-ID>.brief.md`. The brief is the artifact every later reviewer treats as authority, so a fork left open in it shows up later as a finding against the spec. Confirming the text is part of writing it. A ticket can name one deferred finding; the brief then carries that finding and the parent rules it must honor.
 
 Invocation: `/spec-brief <TICKET-ID> [--no-grill] [--rounds N] [--questions N]`.
 
