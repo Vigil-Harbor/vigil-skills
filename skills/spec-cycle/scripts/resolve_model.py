@@ -15,7 +15,7 @@ role, except `review`, which then uses --default. A value is
 `[provider] <line or exact model id> [effort]`: a line such as `sol` takes the
 newest listed model of that line, and an exact id is a pin. Words that name
 this session's model need no script: use the id the host told the session; with
-none told, stop with `review: session model not visible`.
+none told, the value does not resolve: `<role>: session model not visible`.
 
 The catalog. Write it to a temp file from the model list of the tool that will
 do the dispatch, because two tools on one host can list one model under
