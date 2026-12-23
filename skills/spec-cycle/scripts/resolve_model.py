@@ -4,23 +4,52 @@
 Usage:
     resolve_model.py --catalog PATH (--value TEXT | --default)
 
-The script does not read a settings file and does not name a host. The
-session writes the catalog from the model list the host already gave it.
+This docstring is the one statement of how a skill turns a value under
+`executors` in states.json into a model. spec-cycle, ship-spec and
+lifecycle-loop point here instead of restating it.
 
-Exit 0 prints four lines and nothing else:
+The value. For each role the project entry's value wins over the top-level
+one, and the operator's words for this run win over both. An empty string, or
+anything that is not a string, is unset. Do not call this script for an unset
+role, except `review`, which then uses --default. A value is
+`[provider] <line or exact model id> [effort]`: a line such as `sol` takes the
+newest listed model of that line, and an exact id is a pin. Words that name
+this session's model need no script: use the id the host told the session.
+
+The catalog. Write it to a temp file from the model list of the tool that will
+do the dispatch, because two tools on one host can list one model under
+different names. canRun is true only when that provider can start a child.
+
+    {"sessionDefault": "[provider] <model id> [effort]",
+     "providers": [{"id": "...", "canRun": true, "defaultModel": "...",
+                    "models": [{"id": "...", "effort": ["low", "high"]}]}]}
+
+sessionDefault is the model the host is configured to start new work on, taken
+from the host's list, or from the host's own settings when no tool shows it
+(`_host_default` in states.json says where that is). Omit it when neither
+shows one. It is never the model running this session, and never a provider's
+own entry that is merely named `default`.
+
+Exit 0 prints five lines and nothing else:
     model: <id>
+    provider: <id>|none
     family: <stem>
     effort: <token>|none
     warning: <text>|none
 
+Print `resolved <role>: <provider> <model>`, and the warning when there is one.
+Launch on exactly that provider, model and effort. Any other exit means the
+value does not resolve: name the role, the value and the stderr line, and do
+not try another model.
+
 Exit 1 prints one stderr line and no stdout: no match, rejected name,
 cannot be reached, provider default not visible, host default not visible,
-family unresolved, or tie: followed by every tied id, sorted.
+family unresolved, or tie: followed by what tied, sorted.
 
 Exit 2 prints one stderr line rejected name for a usage error or a catalog
 that is not the documented shape.
 
-Stdlib only. No network.
+Stdlib only. No network. The script itself reads only the catalog.
 """
 
 from __future__ import annotations
@@ -128,7 +157,8 @@ def _load_catalog(path: str) -> dict:
 
 
 def _effort_vocab(catalog: dict) -> set[str]:
-    vocab: set[str] = set()
+    # Some tools carry the effort in the model id and list no efforts at all.
+    vocab: set[str] = {"minimal", "low", "medium", "high", "xhigh", "max"}
     for provider in catalog["providers"]:
         for model in provider["models"]:
             vocab.update(model["effort"])
@@ -206,13 +236,17 @@ def _apply_effort(effort_list: list[str] | None, requested: str) -> tuple[str, s
     return requested, "none"
 
 
-def _emit(catalog: dict, model_id: str, effort_list: list[str] | None,
-          requested: str, warning: str) -> tuple[str, str, str, str]:
-    effort, effort_warning = _apply_effort(effort_list, requested)
+def _emit(catalog: dict, provider: str, model_id: str, effort_list: list[str] | None,
+          requested: str, warning: str) -> dict[str, str]:
+    if not effort_list and effort_list is not None and requested in _segments(model_id):
+        effort, effort_warning = requested, "none"  # the id itself carries it
+    else:
+        effort, effort_warning = _apply_effort(effort_list, requested)
     if warning == "none":
         warning = effort_warning
     family = _family(catalog, model_id)
-    return model_id, family, effort, warning
+    return {"model": model_id, "provider": provider, "family": family,
+            "effort": effort, "warning": warning}
 
 
 def _prefix_and_rest(catalog: dict, tokens: list[str]) -> tuple[str | None, list[str]]:
@@ -230,7 +264,7 @@ def _resolve_pin(catalog: dict, model_text: str, requested: str):
         if model is not None:
             if not provider["canRun"]:
                 raise _Fail(1, "cannot be reached")
-            return _emit(catalog, model["id"], model["effort"], requested, "none")
+            return _emit(catalog, provider["id"], model["id"], model["effort"], requested, "none")
         return None
     if len(tokens) == 1:
         listed = _listed(catalog, tokens[0])
@@ -244,11 +278,11 @@ def _resolve_pin(catalog: dict, model_text: str, requested: str):
             if len(reachable) == 0:
                 raise _Fail(1, "cannot be reached")
             provider, model = reachable[0]
-            return _emit(catalog, model["id"], model["effort"], requested, "none")
+            return _emit(catalog, provider["id"], model["id"], model["effort"], requested, "none")
         provider, model = listed[0]
         if not provider["canRun"]:
             raise _Fail(1, "cannot be reached")
-        return _emit(catalog, model["id"], model["effort"], requested, "none")
+        return _emit(catalog, provider["id"], model["id"], model["effort"], requested, "none")
     return None
 
 
@@ -265,7 +299,7 @@ def _resolve_stale(catalog: dict, model_text: str, requested: str):
         provider = _find_provider(catalog, prefix)
         if provider is not None and not provider["canRun"]:
             raise _Fail(1, "cannot be reached")
-    return _emit(catalog, selector, None, requested, "not listed as current")
+    return _emit(catalog, prefix or "none", selector, None, requested, "not listed as current")
 
 
 def _resolve_bare_provider(catalog: dict, model_text: str, requested: str):
@@ -286,7 +320,7 @@ def _resolve_bare_provider(catalog: dict, model_text: str, requested: str):
     if not default or _model_on(provider, default) is None:
         raise _Fail(1, "provider default not visible")
     model = _model_on(provider, default)
-    return _emit(catalog, model["id"], model["effort"], requested, "none")
+    return _emit(catalog, provider["id"], model["id"], model["effort"], requested, "none")
 
 
 def _resolve_line(catalog: dict, model_text: str, requested: str):
@@ -326,14 +360,22 @@ def _resolve_line(catalog: dict, model_text: str, requested: str):
             winners = [(provider, model)]
         elif _cmp_version(version, best) == 0:
             winners.append((provider, model))
-    ids = sorted({model["id"] for _, model in winners})
-    if len(ids) > 1:
-        raise _Fail(1, "tie: " + " ".join(ids))
+    # One version under several ids: prefer the id that carries the requested
+    # effort, then the plainest id (`x-1` over `x-1-mini`).
+    carrying = [w for w in winners if requested in _segments(w[1]["id"])]
+    winners = carrying or winners
+    shortest = min(len(_segments(model["id"])) for _, model in winners)
+    winners = [w for w in winners if len(_segments(w[1]["id"])) == shortest]
+    if len(winners) > 1:
+        ids = {model["id"] for _, model in winners}
+        if len(ids) == 1:
+            ids = {provider["id"] for provider, _ in winners}
+        raise _Fail(1, "tie: " + " ".join(sorted(ids)))
     provider, model = winners[0]
-    return _emit(catalog, model["id"], model["effort"], requested, "none")
+    return _emit(catalog, provider["id"], model["id"], model["effort"], requested, "none")
 
 
-def resolve_value(catalog: dict, value: str) -> tuple[str, str, str, str]:
+def resolve_value(catalog: dict, value: str) -> dict[str, str]:
     tokens = _split_ascii(value)
     if not tokens or len(tokens) >= 4:
         raise _Fail(1, "rejected name")
@@ -359,16 +401,11 @@ def resolve_value(catalog: dict, value: str) -> tuple[str, str, str, str]:
     raise _Fail(1, "no match")
 
 
-def resolve_default(catalog: dict) -> tuple[str, str, str, str]:
+def resolve_default(catalog: dict) -> dict[str, str]:
     default = catalog.get("sessionDefault")
     if not default:
         raise _Fail(1, "host default not visible")
-    listed = _listed(catalog, default)
-    reachable = [(p, m) for p, m in listed if p["canRun"]]
-    if not reachable:
-        raise _Fail(1, "host default not visible")
-    model = reachable[0][1]
-    return _emit(catalog, model["id"], model["effort"], "none", "none")
+    return resolve_value(catalog, default)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -393,13 +430,9 @@ def _run(argv: list[str]) -> int:
     if unknown or not args.catalog or (args.value is None and not args.default):
         raise _Fail(2, "rejected name")
     catalog = _load_catalog(args.catalog)
-    if args.default:
-        model, family, effort, warning = resolve_default(catalog)
-    else:
-        model, family, effort, warning = resolve_value(catalog, args.value)
-    sys.stdout.write(
-        "model: {}\nfamily: {}\neffort: {}\nwarning: {}\n".format(
-            model, family, effort, warning))
+    result = resolve_default(catalog) if args.default else resolve_value(catalog, args.value)
+    for key in ("model", "provider", "family", "effort", "warning"):
+        sys.stdout.write("{}: {}\n".format(key, result[key]))
     return 0
 
 

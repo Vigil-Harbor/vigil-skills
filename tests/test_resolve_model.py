@@ -76,7 +76,7 @@ class ResolveModelTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         lines = result.stdout.splitlines()
-        self.assertEqual(len(lines), 4, result.stdout)
+        self.assertEqual(len(lines), 5, result.stdout)
         parsed = {}
         for line in lines:
             key, _, rest = line.partition(": ")
@@ -313,6 +313,39 @@ class ResolveModelTests(unittest.TestCase):
         self.assertEqual(missing.returncode, 2)
         self.assertEqual(missing.stdout, "")
         self.assertEqual(missing.stderr, "rejected name\n")
+
+    def test_provider_is_printed(self):
+        # Regression for VHS-123: one id can sit under two providers, so the id alone is not a launch target.
+        data = catalog_fixture()
+        data["providers"][0]["models"].append({"id": "gpt-6.2-sol", "effort": ["high"]})
+        self.assertEqual(self.ok("codex sol high", catalog=data)["provider"], "codex")
+        self.assertEqual(self.ok("grok", catalog=data)["provider"], "cursor")
+        self.expect_fail("sol", 1, "tie: codex cursor", catalog=data)
+
+    def test_effort_carried_in_the_id(self):
+        # Regression for VHS-123: a subagent tool that lists `x-high` variants and no effort lists.
+        data = {"providers": [{"id": "native", "canRun": True, "models": [
+            {"id": "grok-4.6-high", "effort": []},
+            {"id": "grok-4.7-high", "effort": []},
+            {"id": "grok-4.7-high-fast", "effort": []},
+            {"id": "grok-4.7-low", "effort": []}]}]}
+        parsed = self.ok("grok high", catalog=data)
+        self.assertEqual((parsed["model"], parsed["effort"], parsed["warning"]),
+                         ("grok-4.7-high", "high", "none"))
+
+    def test_plain_id_beats_its_variant(self):
+        data = catalog_fixture()
+        data["providers"][1]["models"].append({"id": "gpt-6.2-sol-mini", "effort": ["high"]})
+        self.assertEqual(self.ok("codex sol high", catalog=data)["model"], "gpt-6.2-sol")
+
+    def test_default_takes_provider_and_effort(self):
+        # Regression for VHS-123: the configured default can be listed under two providers.
+        data = catalog_fixture(sessionDefault="codex gpt-6.2-sol high")
+        data["providers"][0]["models"].append({"id": "gpt-6.2-sol", "effort": ["high"]})
+        result = self.run_cli("--default", catalog=data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("provider: codex\n", result.stdout)
+        self.assertIn("effort: high\n", result.stdout)
 
     def test_default_ignores_value(self):
         result = self.run_cli("--default", "--value", "nope",

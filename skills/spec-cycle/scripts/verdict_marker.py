@@ -11,7 +11,6 @@ Usage:
                             [--fingerprint-of PATH] [--reason TEXT] [--replaces auto]
                             [--date YYYY-MM-DD]
                             [--author TEXT] [--review TEXT] [--resting TEXT]
-                            [--outside none|open|skipped|settled]
 
 This docstring is the one statement of the marker format. spec-cycle writes
 the marker at docs/specs/TODO/<TICKET-ID>.reviews/verdict.md; ship-spec and
@@ -31,7 +30,6 @@ spec-tickets read it. Each write replaces the whole file:
     author: <model id> | unverified
     review: <model id> | unverified
     resting: <lens>[,<lens>...] | none
-    outside: none | open | skipped | settled
     reason: <one line>
     replaces: <verdict>, <source>, round <round>, gate <gate>, <date> | none | unreadable
 
@@ -39,8 +37,8 @@ Field rules. A field is a line that starts with a lower-case key, a colon,
 then the value. The first line for each key wins. One trailing CR is removed
 and the value is trimmed. Any other line, the heading included, is ignored.
 reason and replaces appear only on an operator-attested marker.
-author, review, resting and outside appear only when the write passed that
-flag. A read adds each of those four keys to its JSON when the line is
+author, review and resting appear only when the write passed that
+flag. A read adds each of those three keys to its JSON when the line is
 present, and omits the key when the line is absent. Those lines do not
 choose green, red, pending, changed, missing, or unreadable.
 
@@ -179,7 +177,7 @@ def classify(ticket: str, marker: str, spec: str | None,
     result.update(kind=kind, date=fields.get("date", "no date"),
                   round=fields.get("round"), gate=fields.get("gate"),
                   verdict=fields.get("verdict"), marker_tier=fields.get("tier"))
-    for key in ("author", "review", "resting", "outside"):
+    for key in ("author", "review", "resting"):
         if key in fields:
             result[key] = fields[key]
     verdict = fields.get("verdict")
@@ -254,8 +252,6 @@ def render(args, fp: str, replaces: str | None) -> str:
         lines.append("review: " + args.review)
     if getattr(args, "resting", None) is not None:
         lines.append("resting: " + args.resting)
-    if getattr(args, "outside", None) is not None:
-        lines.append("outside: " + args.outside)
     if args.reason is not None:
         lines.append("reason: " + re.sub(r"\r\n|\r|\n", " ", args.reason))
     if replaces is not None:
@@ -345,7 +341,6 @@ def _parser() -> argparse.ArgumentParser:
     write.add_argument("--author")
     write.add_argument("--review")
     write.add_argument("--resting")
-    write.add_argument("--outside", choices=("none", "open", "skipped", "settled"))
     return parser
 
 
