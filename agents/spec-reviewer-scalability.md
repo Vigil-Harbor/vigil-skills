@@ -38,7 +38,7 @@ Execute these steps in order. Do not skip:
 
 There is no Discharged field, no field checklist, no grill exemption, and no guarantee-manifest check. A fixed row is absent because the author deleted it.
 
-7. **If a `closure_manifest` was provided**, read every reviewer report present in `<project_root>/docs/specs/TODO/<TICKET-ID>.reviews/round-<N-1>/` — the three standing lenses (`correctness.md`, `edge-cases.md`, `conventions.md`) plus your own `scalability.md`. Do not read `synthesis.md` in that directory. It is the lead's bucket report, not a reviewer report, and it is not a closure input. For every finding in the prior round (yours and the other lenses'), verify against the current spec whether it is CLOSED, PARTIAL, REOPENED, DEFERRED, or NEW (a new variant of the same root). Render a closure table as the first section of your output, before any new findings:
+7. **If a `closure_manifest` was provided**, read every reviewer report present in `<project_root>/docs/specs/TODO/<TICKET-ID>.reviews/round-<N-1>/` — the three standing lenses (`correctness.md`, `edge-cases.md`, `conventions.md`) plus your own `scalability.md` and `outside.md` when present. Do not read `synthesis.md` in that directory. It is the lead's bucket report, not a reviewer report, and it is not a closure input. For every finding in the prior round (yours and the other lenses'), verify against the current spec whether it is CLOSED, PARTIAL, REOPENED, DEFERRED, or NEW (a new variant of the same root). Render a closure table as the first section of your output, before any new findings:
 
    ```markdown
    ## Closure of round <N-1> findings

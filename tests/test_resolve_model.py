@@ -270,6 +270,15 @@ class ResolveModelTests(unittest.TestCase):
         self.assertEqual(parsed["model"], "cursor-grok-4.7")
         self.assertEqual(parsed["family"], "grok")
 
+    def test_family_ignores_an_effort_or_variant_segment(self):
+        # Regression for VHS-123: an effort or variant in the id is never the family.
+        data = {"providers": [
+            {"id": "cursor", "canRun": True, "models": [
+                {"id": "cursor-grok-4.7-high", "effort": []}, {"id": "grok-4.6-mini", "effort": []}]},
+            {"id": "grok", "canRun": True, "models": []}]}
+        self.assertEqual(self.ok("cursor grok high", catalog=data)["family"], "grok")
+        self.assertEqual(self.ok("cursor grok-4.6-mini", catalog=data)["family"], "grok")
+
     def test_provider_id_grok_with_model_grok(self):
         data = {
             "providers": [{

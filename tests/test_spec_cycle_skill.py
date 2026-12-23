@@ -119,18 +119,21 @@ class TestSkill(unittest.TestCase):
         # Regression for VHS-123: resolve, hand-off, what ran, rest and the outside read.
         text = read(SKILL)
         for phrase in (
-                "its docstring is the one statement of how",
+                "as `$RESOLVE`'s docstring says",
+                "Unless the unchanged-green stop applies, take the operator's words",
                 "names the role and the value, and leaves the marker as it is",
                 "Never try another model and never run a lens inline",
                 "Every call names the resolved `review` model and effort",
                 "agents/<name>.md` in full and follow it",
                 "The child owns the stage and never hands off",
-                "this session writes the spec; review: ",
-                "no outside read; hold after the spec cycle, start no next stage",
+                "this session writes the spec and leaves a green verdict to its caller; review: ",
+                "On green it skips the outside read and the green write",
+                "hold after the spec cycle, start no next stage",
                 "green in two rounds in a row of this invocation",
                 "a lens the marker's `resting:` line names is not missing",
-                "The session the operator started does this, after a hand-off too",
-                "Otherwise repeat the pending write, then dispatch the gate once",
+                "The session the operator started does this and writes the green marker, after a hand-off too",
+                "or this is a delta run and an earlier round holds an `outside.md`",
+                "recompute `spec_diff` before delta pass 1",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
@@ -141,7 +144,7 @@ class TestSkill(unittest.TestCase):
         text = read(SKILL)
         for phrase in ("round-<C>/outside.md", "`outside.md` when present",
                        "write 2f's red marker for round `C`",
-                       "start over at Phase 0 step 8 as a new delta invocation",
+                       "start over at Phase 0 step 7 as a new delta invocation",
                        "that its `ledger.md` does not list, revise from that report under 2e"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
@@ -152,7 +155,8 @@ class TestSkill(unittest.TestCase):
     def test_unchanged_green_stop_has_no_shortcut(self):
         # Regression for VHS-123: a matching green never skips a review --full asked for, or chains.
         text = read(SKILL)
-        self.assertIn("When `spec` resolved and the unchanged-green stop does not apply", text)
+        self.assertLess(text.index("**Review mode.**"), text.index("**Executors.**"))
+        self.assertIn("Unless the unchanged-green stop applies", text)
         self.assertNotIn("skip the unchanged-green stop", text)
 
     def test_rules_outside_the_ticket_kept(self):
@@ -164,6 +168,8 @@ class TestSkill(unittest.TestCase):
                 (SKILL, "- **Test command** — the exact command(s)"),
                 (SKILL, "do not infer operator acceptance from green"),
                 (SKILL, "Build a closed-issues manifest in context"),
+                (SKILL, "`Propagation sites` follow a section a fold renames"),
+                (ship, "`--build-only` takes no path"),
                 (SKILL, "closes on a marker of the same character at least as long"),
                 (ship, "the fixed core (what a customer or a caller hears or receives, stored data, secrets, production infrastructure)"),
                 (ship, "A location that names a migration, a delete, or a backfill touches that core"),

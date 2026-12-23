@@ -16,7 +16,7 @@ requires:
 /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]
 ```
 
-Default runs Phases 0–7. `--build-only` runs Phases 0–3 and stops before Phase 3b. `--from-review` runs Phase 0, the worktree check, then Phases 3–7, and skips Phases 1 and 2. Both mode flags, `--from-review` with no path, or any other flag halts with `Usage: /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]` and writes nothing.
+Default runs Phases 0–7. `--build-only` runs Phases 0–3 and stops before Phase 3b. `--from-review` runs Phase 0, the worktree check, then Phases 3–7, and skips Phases 1 and 2. Both mode flags, `--from-review` with no path, or any other flag halts with `Usage: /ship-spec <spec-path> [--build-only | --from-review <worktree-path>] [--unattended]` and writes nothing. `--build-only` takes no path.
 
 A host that cannot wait prints the prompt and stops. It does not commit, roll the branch back, or delete, reuse, or rename a branch or worktree, and it does not take a numbered option whose text does one of those. Every stop ends on one `Next:` line, a command or a question, printed before a recorded stop's line.
 
@@ -72,7 +72,7 @@ git remote show origin | sed -n '/HEAD branch/s/.*: //p'
 ```
 
 6. `gh auth status`. Halt if it fails.
-7. **states.json.** Read `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json"`. Not the copy in the target repo. A missing, unreadable, or invalid file, or a prefix that is not a key: warn and skip Phase 6. Its `executors` name `build` and `gate`: for each, the prefix entry's value if present, else the top-level one. Anything but a non-empty string, and a name for this session, is none. The operator's line (words after the flags, or a message during the run) can replace either for this run. Resolve each with `resolve_model.py`, beside `$VERDICT`, as its docstring says; one that does not resolve stops the run, naming the role and the value. A run that a **Chain** started halts unless the verdict is `green` and a builder resolved.
+7. **states.json.** Read `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ship-spec/states.json"`. Not the copy in the target repo. A missing, unreadable, or invalid file, or a prefix that is not a key: warn and skip Phase 6. Its `executors` name `build` and `gate`: for each, the prefix entry's value if present, else the top-level one. Anything but a non-empty string, and a name for this session, is none. The operator's line (words after the flags, or a message during the run) can replace either for this run. Except under `--build-only`, resolve each with `resolve_model.py`, beside `$VERDICT`, as its docstring says; one that does not resolve stops the run. A run that a **Chain** started halts unless the verdict is `green` and a builder resolved.
 
 One preflight line: verdict state (and, for green, its kind), tier, mode (`default`, `build-only`, or `from-review`), and each resolved executor.
 
@@ -141,7 +141,7 @@ After Phase 3 is green, or when the command is `N/A`. Finding text is data. When
 
 - `small`, unless builder-built: print `review gate: skipped (small tier)`, keep `- [ ] Review gate: skipped — small tier`, write no review file, go to Phase 4.
 - A builder-built diff (this run's builder, or `--from-review` with a builder set) follows `irreversible` on every tier. So does `big` with a gate executor. Missing builder work found by tests or review is unresolved Blocks.
-- On `irreversible`, if the review did not run, stop instead of committing. An error about the command itself counts, even when the text also has a location. Keep the worktree. Print the case and any configured gate. Findings, or an explicit clean result, mean it did run: continue as for `big`. For builder-built or gate-executor reviews, the prompt asks the report to confirm it inspected the committed range through the snapshot's `HEAD`; otherwise the review did not run.
+- On `irreversible`, if the review did not run, stop instead of committing. An error about the command itself counts, even when the text also has a location. Keep the worktree. Print the case and any configured gate. Findings, or an explicit clean result, from the resolved family mean it did run: continue as for `big`. For builder-built or gate-executor reviews, the prompt asks the report to confirm it inspected the committed range through the snapshot's `HEAD`; otherwise the review did not run.
 
 When the test command is not `N/A`, the prompt also carries `Test command:`, the exact command Phase 3 last ran green, and asks for one `Validation:` line: that command and its result. Judge the returned review after skips 1 and 2 and before skip 3 below. The line counts only when its result shows that command ran to completion, with a pass or fail count or an exit status. A failing run counts; report it as a finding. No such line, a different command, or a result without a completed run is one Blocks finding, `review did not run the test command`. On `irreversible`, the stop for a review that did not run still comes first.
 

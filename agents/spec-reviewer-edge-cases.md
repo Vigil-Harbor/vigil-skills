@@ -41,7 +41,7 @@ There is no Discharged field, no field checklist, no grill exemption, and no gua
 7. **If a `closure_manifest` was provided**, read every reviewer report present in
    `<project_root>/docs/specs/TODO/<TICKET-ID>.reviews/round-<N-1>/` — the
    three standing lenses (`correctness.md`, `edge-cases.md`,
-   `conventions.md`) plus `scalability.md` when the scaling lens ran this
+   `conventions.md`) plus `outside.md` when present, and `scalability.md` when the scaling lens ran this
    round. Do not read `synthesis.md` in that directory. It is the lead's
    bucket report, not a reviewer report, and it is not a closure input.
    **Stale-report guard:** when `scale_lens == off`, ignore any

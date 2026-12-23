@@ -14,7 +14,8 @@ anything that is not a string, is unset. Do not call this script for an unset
 role, except `review`, which then uses --default. A value is
 `[provider] <line or exact model id> [effort]`: a line such as `sol` takes the
 newest listed model of that line, and an exact id is a pin. Words that name
-this session's model need no script: use the id the host told the session.
+this session's model need no script: use the id the host told the session; with
+none told, the value does not resolve.
 
 The catalog. Write it to a temp file from the model list of the tool that will
 do the dispatch, because two tools on one host can list one model under
@@ -210,18 +211,18 @@ def _line_stem_on_can_run(catalog: dict, token: str) -> bool:
 
 
 def _family(catalog: dict, model_id: str) -> str:
-    parts = _segments(model_id)
-    remaining = [part for part in parts if not _ONLY_DIGITS.match(part)]
+    # A provider id is a prefix only when another name follows it, so
+    # `cursor-grok-4.7-high` and `grok-4.7-mini` are both `grok`.
+    parts = [part.lower() for part in _segments(model_id)]
     provider_ids = {pid.lower() for pid in _provider_ids(catalog)}
-    index = 0
-    while index < len(remaining):
-        if remaining[index].lower() in provider_ids and len(remaining) > 1:
-            del remaining[index]
-            continue
-        index += 1
-    if not remaining:
-        raise _Fail(1, "family unresolved")
-    return remaining[0].lower()
+    not_names = _effort_vocab(catalog)
+    while (len(parts) > 1 and parts[0] in provider_ids
+           and not _ONLY_DIGITS.match(parts[1]) and parts[1] not in not_names):
+        del parts[0]
+    for part in parts:
+        if not _ONLY_DIGITS.match(part):
+            return part
+    raise _Fail(1, "family unresolved")
 
 
 def _apply_effort(effort_list: list[str] | None, requested: str) -> tuple[str, str]:
