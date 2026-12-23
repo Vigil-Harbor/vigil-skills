@@ -46,6 +46,20 @@ class TestSkill(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_repeat_blocker_removes_the_mechanism(self):
+        # Regression for VHS-134: one save step drew a new blocker in four rounds, because each fold patched it.
+        text = read(SKILL)
+        for phrase in ("When a P0/P1 hits a mechanism an earlier fold added or reworked, "
+                       "remove or simplify it (`reworked:`) instead of patching it again, "
+                       "unless the brief requires it or that leaves a real-harm gap.",
+                       "must preserve, unless Fold policy reworks its mechanism"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_handoff_checks_the_reviewers_model(self):
+        # Regression for VHS-134: the child could not see its reviewers' model ids; the parent can.
+        self.assertIn("check **What ran** for it and its reviewers", read(SKILL))
+
     def test_removed_machinery_absent(self):
         text = read(SKILL)
         for phrase in ("changed_regions", "baseline.commit", "brief.copy.md",

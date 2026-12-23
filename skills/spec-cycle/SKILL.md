@@ -71,7 +71,7 @@ Print one preflight line: `upstream/origin: <ok | behind-N | skipped (<reason>)>
 /spec-cycle <brief-path> this session writes the spec and leaves a green verdict to its caller; review: <the review value, or `sessionDefault`, as written>; hold after the spec cycle, start no next stage [--full] --unattended
 ```
 
-Leave `--unattended` out when the marker is `red`, `pending` or `unreadable`; an unattended run refuses those. The child owns the stage and never hands off. On green it skips the outside read and the green write, and its `Verdict:` line reads `pending — review <id>, resting <lenses>`. When it returns, check **What ran**. If it printed SPEC READY, go on at **Outside read** with that block. Otherwise print the child's last block and stop, recording the stop only if the child did not.
+Leave `--unattended` out when the marker is `red`, `pending` or `unreadable`; an unattended run refuses those. The child owns the stage and never hands off. On green it skips the outside read and the green write, and its `Verdict:` line reads `pending — review <id>, resting <lenses>`. When it returns, check **What ran** for it and its reviewers. If it printed SPEC READY, go on at **Outside read** with that block. Otherwise print the child's last block and stop, recording the stop only if the child did not.
 
 ## Phase 1 — Author v1 spec
 
@@ -99,7 +99,7 @@ Each decision the brief carries forward gets a **Decision** subsection that name
 
 ## Counters and round artifacts
 
-`C` is the cumulative review round: it names `round-<C>/`, the reviewers' `round_number`, synthesis and the marker. `P` is this invocation's pass index and is never sent to reviewers. A full invocation runs `P = 1..round_cap` with `C = start + P − 1`; ordinary revision runs while `P < round_cap`, and FROZEN/REWRITE runs at `P == round_cap` over this invocation's earlier passes only. A delta invocation runs at most two passes on every tier, `C` continuing from the marker's round: pass 1 revises normally, and pass 2 routes and folds without FROZEN/REWRITE and halts at 2f if still red. Never substitute `P < round_cap` for that two-pass bound.
+`C` is the cumulative review round: it names `round-<C>/`, the reviewers' `round_number`, synthesis and the marker. `P` is this invocation's pass index and is never sent to reviewers. A full invocation runs `P = 1..round_cap` with `C = start + P − 1`; ordinary revision runs while `P < round_cap`, and FROZEN/REWRITE runs at `P == round_cap` over this invocation's passes only. A delta invocation runs at most two passes on every tier, `C` continuing from the marker's round: pass 1 revises normally, and pass 2 routes and folds without FROZEN/REWRITE and halts at 2f if still red. Never substitute `P < round_cap` for that two-pass bound.
 
 **Before each dispatch**, in `docs/specs/TODO/<TICKET-ID>.reviews/round-<C>/`, write each file to a same-directory temp and rename it into place:
 
@@ -208,11 +208,11 @@ When the scan is clean and `total_p0p1 == 0`, the spec is green at round `C`: ru
 
 ### 2e. Revise
 
-Runs when the pass is loop-red, by the rules below. A full pass at `P == round_cap` routes first, then runs the final pass.
+Runs when the pass is loop-red. A full pass at `P == round_cap` routes first, then runs the final pass.
 
-**Grounded apply-findings.** Before embedding a reviewer-supplied count, path, mechanism or API behavior, open the live source and verify it; a report's anchor is a lookup hint, not evidence. Phase 1's ground-truth rules apply to every edit. Where findings target overlapping text, state one intended result and compose them against it; never paste suggested wordings in series into the same text. After editing, re-read every propagation site and every section that consumes the changed decision, resolve contradictions, and hold ground-truth rows for each edited section's claims until the next dispatch.
+**Grounded apply-findings.** Before embedding a reviewer-supplied count, path, mechanism or API behavior, open the live source and verify it. Phase 1's ground-truth rules apply to every edit. Where findings target overlapping text, state one intended result and compose them against it; never paste suggested wordings in series into the same text. After editing, re-read every propagation site and every section that consumes the changed decision, resolve contradictions, and hold ground-truth rows for each edited section's claims until the next dispatch.
 
-**Fold policy.** A P2-or-lower finding whose fix would add a rule for a rare or hypothetical path defaults to a `## Deferred (P2+)` line. For a folding P0/P1 the policy limits only the fold's shape: correct the existing text where that is enough, and add a new rule only for a broken contract or a real-harm gap. A fix that corrects existing text, adds no rule, or is a bounded post-green clarification (2g) is not restricted by this policy.
+**Fold policy.** A P2-or-lower finding whose fix would add a rule for a rare or hypothetical path defaults to a `## Deferred (P2+)` line. A folding P0/P1 corrects the existing text where that is enough, and adds a new rule only for a broken contract or a real-harm gap. When a P0/P1 hits a mechanism an earlier fold added or reworked, remove or simplify it (`reworked:`) instead of patching it again, unless the brief requires it or that leaves a real-harm gap.
 
 **Routing.** Route every P0 and P1 to one disposition before editing anything:
 
@@ -249,7 +249,7 @@ For P2 findings, fix them or list them one line each in a `## Deferred (P2+)` se
 
 A duplicate `## Deferred — follow-up required` section is a reviewer P0; merge it into the first by hand, renumbering colliding ids from the highest. A row is never a `## Deferred (P2+)` entry or a 2g candidate.
 
-**Final pass (FROZEN/REWRITE).** At `P == round_cap` of a full invocation, after routing every P0/P1, enumerate every section of the spec. A section with no unresolved P0/P1 across this invocation's earlier passes is FROZEN and copied verbatim. A section with one, or with cross-references to a REWRITE section, is REWRITE. Print the FROZEN/REWRITE manifest before editing; if a REWRITE forces an edit into a FROZEN section, promote that section first. `## Deferred — follow-up required` is FROZEN, but routed appends, deletions and a missing preamble are allowed. Build a closed-issues manifest in context from this invocation's earlier reports — every finding a later closure table marked CLOSED, as `{ finding_id, title, closed_in, evidence }`, duplicates across lenses merged. Each entry is a regression constraint the rewrite must preserve. Never rewrite from a blank slate. With no later pass to read a manifest, suffix titles in the 2f block with ` — rejected: <reason>`, ` — folded § <section>` or ` — deferred: D-<n>`.
+**Final pass (FROZEN/REWRITE).** At `P == round_cap` of a full invocation, after routing every P0/P1, enumerate every section of the spec. A section with no unresolved P0/P1 across this invocation's passes is FROZEN and copied verbatim. A section with one, or with cross-references to a REWRITE section, is REWRITE. Print the FROZEN/REWRITE manifest before editing; if a REWRITE forces an edit into a FROZEN section, promote that section first. `## Deferred — follow-up required` is FROZEN, but routed appends, deletions and a missing preamble are allowed. Build a closed-issues manifest in context from this invocation's earlier reports — every finding a later closure table marked CLOSED, as `{ finding_id, title, closed_in, evidence }`, duplicates across lenses merged. Each entry is a regression constraint the rewrite must preserve, unless Fold policy reworks its mechanism. Never rewrite from a blank slate. With no later pass to read a manifest, suffix titles in the 2f block with ` — rejected: <reason>`, ` — folded § <section>` or ` — deferred: D-<n>`.
 
 Then write `ledger.md`. The pre-dispatch `spec.copy.md` stays as it was.
 
