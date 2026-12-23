@@ -31,7 +31,7 @@ Read the target repo's `CLAUDE.md` or `AGENTS.md` before anything else. Push wit
 
 ## Your own subagents
 
-Use this provider's native subagent tool only. Do not launch a thread. Do not hand a step to another provider. Where a skill you are following would dispatch a subagent, use your native subagent tool. With no such tool, do that step inline and say so. If you launch another provider, stop with `LOOP RESULT: STOPPED denied — launched another provider` and do not retry.
+Use this provider's native subagent tool only. Do not launch a thread. Do not hand a step to another provider. Where a skill you are following would dispatch a subagent, use your native subagent tool. With no such tool, do that step inline and say so, except a review lens: stop with `LOOP RESULT: STOPPED denied — lens inline`. If you launch another provider, stop with `LOOP RESULT: STOPPED denied — launched another provider` and do not retry.
 
 ## Brief
 
@@ -40,7 +40,7 @@ Do not invoke the brief skill. Its confirm menu waits, and an unattended host wr
 The brief is `{{BRIEF_PATH}}` in the primary checkout.
 
 - The file is present and does not contain the line `**Written by:** builder` outside a fence: it is the operator's confirmed brief. Use it as it is. Do not rewrite it. Presence of the file alone is not what makes it confirmed. The missing builder line is.
-- The file is absent: write it, with no interview, and put `**Written by:** builder` under the title, outside any fence. A copy of that line inside a fence does not count. Every decision is quoted from the ticket text or its comments. A fork the ticket does not settle, where you have a clear recommendation, is taken and recorded as `Assumed: <question> — <option taken> — <why> — <option not taken>`.
+- The file is absent: write it, with no interview, and put `**Written by:** builder` under the title, outside any fence. Every decision is quoted from the ticket text or its comments. A fork the ticket does not settle, where you have a clear recommendation, is taken and recorded as `Assumed: <question> — <option taken> — <why> — <option not taken>`.
 - The file is present, contains that whole line outside a fence, and an `ANSWER:` comment whose create time is newer than the brief file's mtime: fold the answer into the brief. The taken option becomes the answer. The builder line stays. Edit the spec so it matches the brief before any later stage.
 - The file is present, the line is present, and no `ANSWER:` is newer than that mtime: use the brief unchanged. A confirmed brief is not edited by an answer.
 
@@ -78,7 +78,7 @@ When you took assumed lines, the pull-request body starts with `## Assumed (the 
 Do these in order. Skip a stage that is already done, except the brief update above, which comes first.
 
 1. Update a builder-written brief when a newer `ANSWER:` exists, and edit the spec to match, before any later stage. Do not edit a confirmed brief.
-2. Spec cycle. A first review, and any review whose marker is not `red`, `pending`, or `unreadable`, is `/spec-cycle {{BRIEF_PATH}} hold after the spec cycle, start no next stage --unattended`. The hold line stays on every spec-cycle invocation. A green verdict whose brief was not edited in this launch skips spec cycle. After an `ANSWER:` re-arms a spec-cycle stop, drop `--unattended` and keep the hold line, because an unattended run stops on a `red`, `pending`, or `unreadable` marker before review. If that run prints a prompt that needs a reply, do not answer it. Stop with `LOOP RESULT: STOPPED spec-red — <why>`.
+2. Spec cycle. A first review, and any review whose marker is not `red`, `pending`, or `unreadable`, is `/spec-cycle {{BRIEF_PATH}} this session writes the spec; review: this session's model; no outside read; hold after the spec cycle, start no next stage --unattended`. The hold line stays on every spec-cycle invocation. A green verdict whose brief was not edited in this launch skips spec cycle. After an `ANSWER:` re-arms a spec-cycle stop, drop `--unattended` and keep the hold line. If that run prints a prompt that needs a reply, do not answer it. Stop with `LOOP RESULT: STOPPED spec-red — <why>`.
 3. At spec cycle's hard stop, do the drift checklist that run prints. Continue to ship only when every item passes. Do not pick a post-halt option and do not start an interview. An unattended red verdict is `LOOP RESULT: STOPPED spec-red — <why>`.
 4. Spec tickets, only when the spec is green, the parent has no child work items, and no `docs/specs/TODO/{{ID}}.ticket-*.md` file exists. The invocation is `/spec-tickets {{SPEC_PATH}} --unattended` with no further words. Do not perform that skill's chain. If children or those files already exist, do not invoke spec tickets. Continue to ship with the pieces already filed.
 5. Then run ship yourself: `/ship-spec {{SPEC_PATH}} --unattended`, with the operator line `this session builds and this session gates; do not dispatch the executors in states.json`. Phase 2 stays in this thread. Do not dispatch the executors in `states.json`. The loop's gate, after the pull request is open, is the review. Do not run ship phase 6. That phase moves the ticket. The tick does.

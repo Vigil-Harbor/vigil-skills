@@ -338,6 +338,33 @@ class TestWrite(Base):
         self.assertEqual(code, 0, err)
         self.assertIn("reason: one two three\n", self.marker.read_text(encoding="utf-8"))
 
+    def test_optional_lines_round_trip(self):
+        # Regression for VHS-123: author, review and resting round-trip when flagged.
+        code, _, err = self.write(
+            "--fingerprint-of", self.spec,
+            "--author", "unverified", "--review", "model-a",
+            "--resting", "correctness,conventions")
+        self.assertEqual(code, 0, err)
+        text = self.marker.read_text(encoding="utf-8")
+        self.assertIn("author: unverified\n", text)
+        self.assertIn("review: model-a\n", text)
+        self.assertIn("resting: correctness,conventions\n", text)
+        result = self.read_fp()
+        self.assertEqual(result["author"], "unverified")
+        self.assertEqual(result["review"], "model-a")
+        self.assertEqual(result["resting"], "correctness,conventions")
+        self.assertEqual(result["state"], "green")
+
+    def test_omitted_optional_flags_keep_todays_bytes(self):
+        # Regression for VHS-123: a write that omits the new flags stays byte-identical.
+        fp = self.good_fp()
+        code, _, err = self.write("--fingerprint-of", self.spec)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.marker.read_bytes(), marker_text(fingerprint=fp).encode("utf-8"))
+        result = self.read_fp()
+        for key in ("author", "review", "resting"):
+            self.assertNotIn(key, result)
+
     def test_written_marker_reads_back(self):
         for verdict, gate, state in (("pending", "in progress", "pending"), ("red", "2", "red"),
                                      ("green", "0", "green")):

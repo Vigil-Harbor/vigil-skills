@@ -35,7 +35,7 @@ class TestSkill(unittest.TestCase):
 
     def test_skill_word_budget(self):
         # Regression for VHS-115: no growth past the 2026-11-22 count. The VHS-90 target is about 6,300.
-        self.assertLessEqual(len(read(SKILL).split()), 7066)
+        self.assertLessEqual(len(read(SKILL).split()), 7065)
 
     def test_contract_phrases_present(self):
         text = read(SKILL)
@@ -115,6 +115,91 @@ class TestSkill(unittest.TestCase):
             with self.subTest(absent=phrase):
                 self.assertNotIn(phrase, text)
 
+    def test_vhs123_phrases(self):
+        # Regression for VHS-123: resolve, hand-off, what ran, rest and the outside read.
+        text = read(SKILL)
+        for phrase in (
+                "as `$RESOLVE`'s docstring says",
+                "Unless the unchanged-green stop applies, take the operator's words",
+                "names the role and the value, and leaves the marker as it is",
+                "Never try another model and never run a lens inline",
+                "Every call names the resolved `review` model and effort",
+                "agents/<name>.md` in full and follow it",
+                "The child owns the stage and never hands off",
+                "this session writes the spec and leaves a green verdict to its caller; review: ",
+                "On green it skips the outside read and the green write",
+                "hold after the spec cycle, start no next stage",
+                "green in two rounds in a row of this invocation",
+                "a lens the marker's `resting:` line names is not missing",
+                "The session the operator started does this and writes the green marker, after a hand-off too",
+                "or this is a delta run and an earlier round holds an `outside.md`",
+                "recompute `spec_diff` before delta pass 1",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_outside_read_is_an_ordinary_report(self):
+        # Regression for VHS-123: the outside read reuses the red marker, open findings, ledger and delta
+        # rules. A state of its own was what three gate passes kept finding holes in.
+        text = read(SKILL)
+        for phrase in ("round-<C>/outside.md", "`outside.md` when present",
+                       "write 2f's red marker for round `C`",
+                       "start over at Phase 0 step 7 as a new delta invocation",
+                       "that its `ledger.md` does not list, revise from that report under 2e"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        for phrase in ("outside: open", "outside: settled", "outside-gate.txt", "--outside"):
+            with self.subTest(absent=phrase):
+                self.assertNotIn(phrase, text)
+
+    def test_unchanged_green_stop_has_no_shortcut(self):
+        # Regression for VHS-123: a matching green never skips a review --full asked for, or chains.
+        text = read(SKILL)
+        self.assertLess(text.index("**Review mode.**"), text.index("**Executors.**"))
+        self.assertIn("Unless the unchanged-green stop applies", text)
+        self.assertNotIn("skip the unchanged-green stop", text)
+
+    def test_rules_outside_the_ticket_kept(self):
+        # Regression for VHS-123: the word budget is paid from duplicates and unused deferral rules only.
+        ship = REPO_ROOT / "skills" / "ship-spec" / "SKILL.md"
+        loop = REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md"
+        for path, phrase in (
+                (SKILL, "A Runbook step that invokes code is traced through its live call chain"),
+                (SKILL, "- **Test command** — the exact command(s)"),
+                (SKILL, "do not infer operator acceptance from green"),
+                (SKILL, "Build a closed-issues manifest in context"),
+                (SKILL, "`Propagation sites` follow a section a fold renames"),
+                (ship, "`--build-only` takes no path"),
+                (SKILL, "closes on a marker of the same character at least as long"),
+                (ship, "the fixed core (what a customer or a caller hears or receives, stored data, secrets, production infrastructure)"),
+                (ship, "A location that names a migration, a delete, or a backfill touches that core"),
+                (loop, "so do not comment it a second time")):
+            with self.subTest(path=path.parent.name, phrase=phrase):
+                self.assertIn(phrase, read(path))
+
+    def test_word_budget_ceilings(self):
+        # Regression for VHS-123: each edited skill and reviewer stays at or under its ceiling.
+        ceilings = {
+            REPO_ROOT / "skills" / "spec-cycle" / "SKILL.md": 7066,
+            REPO_ROOT / "skills" / "ship-spec" / "SKILL.md": 3947,
+            REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md": 4953,
+            REPO_ROOT / "skills" / "lifecycle-loop" / "builder.md": 1781,
+            REPO_ROOT / "agents" / "spec-reviewer-conventions.md": 3468,
+            REPO_ROOT / "agents" / "spec-reviewer-correctness.md": 4411,
+            REPO_ROOT / "agents" / "spec-reviewer-edge-cases.md": 3537,
+            REPO_ROOT / "agents" / "spec-reviewer-scalability.md": 3213,
+        }
+        for path, ceiling in ceilings.items():
+            with self.subTest(path=path.name):
+                self.assertLessEqual(len(read(path).split()), ceiling)
+
+    def test_lifecycle_loop_resolution_ask(self):
+        # Regression for VHS-123: a resolution failure files the missing-executor ask and the tick carries on.
+        text = read(REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md")
+        self.assertIn("a value that does not resolve is missing", text)
+        self.assertIn("its `family:` line is the family", text)
+        self.assertIn("With `executors.build` missing, claim nothing", text)
+
 
 class TestAgents(unittest.TestCase):
 
@@ -135,6 +220,42 @@ class TestAgents(unittest.TestCase):
                 blocks = [block(text, start, end) for text in texts]
                 for path, other in zip(AGENTS[1:], blocks[1:]):
                     self.assertEqual(other, blocks[0], path.name)
+
+    def test_agents_have_no_model_line(self):
+        # Regression for VHS-123: reviewer frontmatter no longer pins a model.
+        for path in AGENTS:
+            text = read(path)
+            front = text.split("---", 2)[1]
+            with self.subTest(agent=path.name):
+                self.assertNotIn("model:", front)
+
+    def test_deferred_disposition_paragraphs_identical(self):
+        texts = [read(path) for path in AGENTS]
+        paras = []
+        for text in texts:
+            i = text.index("A `deferred: D-<n>` disposition")
+            j = text.index("\n\n", i)
+            paras.append(text[i:j])
+        for path, other in zip(AGENTS[1:], paras[1:]):
+            self.assertEqual(other, paras[0], path.name)
+
+    def test_agent_block_new_rules(self):
+        text = read(AGENTS[0])
+        self.assertIn("whatever the Scope label says", text)
+        self.assertIn("A fixed row is absent because the author deleted it", text)
+
+    def test_executor_name_ban(self):
+        # Regression for VHS-123: no executor name in lifecycle-loop or the reviewer files.
+        paths = [
+            REPO_ROOT / "skills" / "lifecycle-loop" / "SKILL.md",
+            REPO_ROOT / "skills" / "lifecycle-loop" / "builder.md",
+            *AGENTS,
+        ]
+        for path in paths:
+            text = read(path).lower()
+            for name in ("grok", "codex", "gpt-"):
+                with self.subTest(path=path.name, name=name):
+                    self.assertNotIn(name, text)
 
 
 if __name__ == "__main__":

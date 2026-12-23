@@ -12,7 +12,7 @@ Parentheses mark the optional stage. Skipping it changes nothing about how `/shi
 
 `--unattended` on `/spec-cycle`, `/spec-tickets` or `/ship-spec` means nobody will answer: a prompt takes its fixed answer or becomes a recorded stop, a last line `UNATTENDED STOP: <ticket> · <skill> · <reason>` that is also posted as one comment on the ticket.
 
-`executors` in `states.json` names a builder and a gate (`docs/customizing.md`). With a builder set, a stage that ends clean starts the next one with `--unattended`: a green spec starts `/spec-tickets` when it splits and `/ship-spec` otherwise, and `/ship-spec` ends the chain at the open pull request. The session cuts the worktree, runs the tests and opens the pull request; the builder implements and the gate reviews. One line from the operator holds the chain or names another executor for that run. With no `executors`, each stage stops and you start the next by hand. Every stop ends on one `Next:` line.
+`executors` in `states.json` names a builder and a gate (`docs/customizing.md`). It also names `spec` and `review`. A value is a model line, resolved to one exact id the host lists. With a builder set, a stage that ends clean starts the next one with `--unattended`: a green spec starts `/spec-tickets` when it splits and `/ship-spec` otherwise, and `/ship-spec` ends the chain at the open pull request. The session cuts the worktree, runs the tests and opens the pull request; the builder implements and the gate reviews. When `spec` is set, `/spec-cycle` hands the stage to that executor. One line from the operator holds the chain or names another executor for that run. With no `executors`, each stage stops and you start the next by hand. Every stop ends on one `Next:` line.
 
 ## spec-brief
 

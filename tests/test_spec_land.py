@@ -322,9 +322,11 @@ class TestDynPostMergeChecklists(unittest.TestCase):
 
 
 class TestExecutorsShape(unittest.TestCase):
-    """Repo states.json: `executors` names a builder and a gate (VHS-54). No Plane call."""
+    """Repo states.json: `executors` names build, gate, spec and review (VHS-123). No Plane call."""
 
-    ROLES = {"build", "gate"}
+    ROLES = {"build", "gate", "spec", "review"}
+    FLEET = {"build": "grok", "gate": "codex sol high",
+             "spec": "cursor grok high", "review": "cursor grok high"}
 
     def check(self, value, where, allow_empty):
         self.assertIsInstance(value, dict, where)
@@ -340,6 +342,7 @@ class TestExecutorsShape(unittest.TestCase):
         self.assertIn("executors", data)
         self.check(data["executors"], "executors", allow_empty=False)
         self.assertEqual(set(data["executors"]), self.ROLES)
+        self.assertEqual(data["executors"], self.FLEET)
         for prefix, entry in data.items():
             if prefix != "executors" and isinstance(entry, dict) and "executors" in entry:
                 self.check(entry["executors"], prefix + ".executors", allow_empty=True)

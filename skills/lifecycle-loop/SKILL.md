@@ -14,7 +14,7 @@ requires:
 
 A tick is one invocation in the target repo's primary checkout. It launches at most one of builder, gate, or groomer, then ends. A label change, a comment, and a state move are not that launch. The operator queue is a separate invocation, not a tick launch.
 
-The same installed files run everywhere. The tick reads the gitignored repo file and the gitignored machine file. It names capabilities. When a mapping is missing it logs that and does not invent a tool name.
+The same installed files run everywhere. The tick reads the gitignored repo file and the gitignored machine file.
 
 ## Invocation
 
@@ -106,7 +106,7 @@ A boolean is not an integer. A number with a fractional part is not an integer. 
 
 ## States and the fixed core
 
-Look up `ready_states`, `claim_state`, `review_state`, and `post_merge_state` by name in the prefix entry's `states` object. For `executors.build` and `executors.gate`, use the prefix entry's value when the prefix entry has that key, otherwise the top-level value. A value that is not a non-empty string is missing; a project value that is present but empty does not fall back to the top-level value. The family is the first whitespace-delimited token.
+Look up `ready_states`, `claim_state`, `review_state`, and `post_merge_state` by name in the prefix entry's `states` object. For `executors.build` and `executors.gate`, use the prefix entry's value when the prefix entry has that key, otherwise the top-level value. A value that is not a non-empty string is missing; a project value that is present but empty does not fall back to the top-level value. Resolve each value with `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/spec-cycle/scripts/resolve_model.py`, as its docstring says; its `family:` line is the family, and a value that does not resolve is missing. The tick does not read `spec` or `review`.
 
 A prefix that is not a key, a value with no `states` object, or a configured name other than `post_merge_state` that is not in that object: log the missing prefix or the missing state name, launch nothing, write nothing in the tracker, and `stop`. A missing `post_merge_state` name is not this failure. A merged pull request with an unchecked line then moves to Done.
 
@@ -184,7 +184,7 @@ Do these in order.
    - Walk oldest first. Parking is not a launch. The first launch is the tick's one launch, then `stop`.
 10. A ticket still in `claim_state`: run **Pull-request identity**, then classify the builder thread's last message and act on **Result kinds**. Carry on. Do not leave a `pr` result in `claim_state`.
 11. Re-arm `ANSWER:` and apply `HOLD:` as **Ask, re-arm, and hold**. When both are newer than the newest `OPERATOR ASK:`, apply only the newer one.
-12. Build, unless the pause file says the lane is resting, or open `pr_label` pulls are at or above `pr_cap`, or the ready count is 0. Otherwise pick the ready ticket, comment `lifecycle-loop: started (was <state name>)` before the move, move it to `claim_state` only while this tick holds the lock and only after a fresh read still shows a `ready_states` name, launch the builder, and `stop`. If the comment or the move fails, do not launch. A failed call is working: `stop`. Claim at most one ticket. If the fresh read shows the ticket left the ready state, do not claim it; pick the next candidate or continue.
+12. Build, unless the pause file says the lane is resting, or open `pr_label` pulls are at or above `pr_cap`, or the ready count is 0. Otherwise pick the ready ticket. With `executors.build` missing, claim nothing: file the ask on it, leave its state, and carry on. Else comment `lifecycle-loop: started (was <state name>)` before the move, move it to `claim_state` only while this tick holds the lock and only after a fresh read still shows a `ready_states` name, launch the builder, and `stop`. If the comment or the move fails, do not launch. A failed call is working: `stop`. Claim at most one ticket. If the fresh read shows the ticket left the ready state, do not claim it; pick the next candidate or continue.
 13. Groom when the ready count is below 3, the ask count is below `ask_cap`, and this tick launched nothing. The floor of 3 is fixed. No unsorted ticket (no `intake_label`, `needs_operator_label`, or `groomed_label`, and in a ready state): log `backlog fully sorted` and `stop`. Otherwise launch the groomer and `stop`.
 
 A tick that still holds the lock when the procedure finishes `stop`s. That covers a pass that launched nothing and did not groom.
@@ -284,9 +284,9 @@ Read the prompt beside this file, substitute every `{{TOKEN}}` once, and launch 
 
 `{{ID}}` `{{TITLE}}` `{{PRIORITY}}` `{{BODY}}` `{{COMMENTS}}` (oldest first, create time then body) `{{SPEC_PATH}}` `docs/specs/TODO/<TICKET-ID>.spec.md` `{{BRIEF_PATH}}` `docs/specs/TODO/<TICKET-ID>.brief.md` `{{WORKTREE_PATH}}` the sibling `<project-root>/../<TICKET-ID>-worktree` `{{TEST_COMMANDS}}` one `package — command` line each `{{OPERATOR_NAME}}` `{{DEFAULT_BRANCH}}` `{{PR_LABEL}}` `{{PARKED_LABEL}}` `{{PUBLIC}}` `true` or `false` `{{CLIENT_NAMES}}` comma-separated, or `(none)` `{{NEVER_DO}}` one class per line, or `(none)` `{{GITHUB_REPO}}` `{{TRACKER_PREFIX}}` `{{INTAKE_LABEL}}` `{{NEEDS_OPERATOR_LABEL}}` `{{GROOMED_LABEL}}` `{{READY_STATES}}` in file order `{{READY_COUNT}}` `{{ASK_COUNT}}` `{{ASK_CAP}}` `{{ROUND}}` `{{HEAD_SHA}}` `{{BUILDER_THREAD}}` `{{PR_URL}}` `{{SCHEDULE_ID}}` `{{POST_MERGE_STATE}}` `{{MERGE_PRECONDITIONS}}` the command, or `absent`.
 
-Launch the builder as the build executor and the gate as the gate executor, using the launch capability and the executor value as written. Launch the groomer with the launch capability and do not hand it to another provider. The gate's later findings go to the existing builder thread with the resume capability. The gate does not launch a thread.
+Launch the builder as the build executor and the gate as the gate executor, using the launch capability and the resolved model and effort. Launch the groomer with the launch capability and do not hand it to another provider. The gate's later findings go to the existing builder thread with the resume capability. The gate does not launch a thread.
 
-The builder opens the pull request with `pr_label` already on it. Step 8 is what puts that ticket into `review_state` while the pull request is open. The tick moves it to `review_state` before it dispatches the gate.
+The builder opens the pull request with `pr_label` already on it.
 
 ## Operator queue
 
